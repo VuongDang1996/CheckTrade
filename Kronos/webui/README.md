@@ -46,6 +46,17 @@ After successful startup, visit http://localhost:7070
 5. **Start prediction**: Click prediction button to generate results
 6. **View results**: View prediction results in charts and tables
 
+## 📘 User Guide Page
+
+- Open the dedicated guide at **/guide** (for example: http://localhost:7070/guide).
+- You can also click the **User Guide** button from the homepage header or control panel.
+- The guide page includes:
+	- Quick start walkthrough (first successful prediction)
+	- Historical vs future prediction mode explanations
+	- Model and parameter tuning recommendations
+	- Indicator usage notes and trading safety checklist
+	- Export, history comparison, and troubleshooting tips
+
 ## 🔧 Prediction Quality Parameters
 
 ### Temperature (T)
@@ -112,6 +123,21 @@ The system automatically provides comparison analysis between prediction results
 	- Direction consistency: checks if both runs agree on match/mismatch outcomes.
 	- Predicted-vs-Actual spread: lower spread indicates tighter fit.
 - **Decision summary**: compare panel shows a winner summary based on MAE, direction match, and spread votes.
+
+### Local History Cleanup (Admin)
+
+Use the cleanup API to keep only the newest N prediction records and remove older records.
+
+```bash
+curl -X POST http://localhost:7070/api/prediction-history/cleanup \
+	-H "Content-Type: application/json" \
+	-d '{"keep_last": 200, "dry_run": true, "delete_files": true}'
+```
+
+- `keep_last`: number of newest records to keep.
+- `dry_run=true`: preview only, does not delete.
+- `dry_run=false`: perform deletion.
+- `delete_files=true`: also remove old JSON files from `webui/prediction_results` so they are not re-synced.
 
 ## 🛡️ Trust and Interpretation Notes
 

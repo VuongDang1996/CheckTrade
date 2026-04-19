@@ -504,6 +504,25 @@
             cursor: pointer; transition: all 0.2s;
         }
         .tw-jump-btn:hover { background: rgba(59,130,246,0.2); box-shadow: 0 0 10px rgba(59,130,246,0.3); }
+        .guide-quick-link {
+            margin-bottom: 14px;
+            padding: 12px;
+            border: 1px solid rgba(59,130,246,0.25);
+            border-radius: 10px;
+            background: rgba(59,130,246,0.08);
+        }
+        .guide-quick-link-title {
+            font-size: 0.82rem;
+            color: var(--text-primary);
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .guide-quick-link-text {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
         .tw-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
         .tw-picker-group label {
             display: block; font-size: 0.78rem; text-transform: uppercase;
@@ -766,6 +785,94 @@
             border: 1px solid var(--border-color);
             border-radius: 12px;
             background: rgba(0,0,0,0.2);
+        }
+
+        .guide-panel {
+            margin-top: 18px;
+            border: 1px solid rgba(59,130,246,0.28);
+            border-radius: 12px;
+            background: rgba(59,130,246,0.06);
+            padding: 14px;
+        }
+
+        .guide-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .guide-desc {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            line-height: 1.55;
+        }
+
+        .guide-toc {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .guide-toc a {
+            text-decoration: none;
+        }
+
+        .guide-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(220px, 1fr));
+            gap: 10px;
+        }
+
+        .guide-card {
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 11px;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .guide-card h4 {
+            margin: 0 0 8px 0;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .guide-card ol,
+        .guide-card ul {
+            margin: 0;
+            padding-left: 16px;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            line-height: 1.55;
+        }
+
+        .guide-callout {
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 0.78rem;
+            margin-top: 10px;
+            line-height: 1.5;
+            border: 1px solid;
+        }
+
+        .guide-callout.warn {
+            color: #FCD34D;
+            border-color: rgba(245,158,11,0.35);
+            background: rgba(245,158,11,0.12);
+        }
+
+        .guide-callout.info {
+            color: #93C5FD;
+            border-color: rgba(59,130,246,0.35);
+            background: rgba(59,130,246,0.1);
+        }
+
+        .guide-anchor-highlight {
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.6);
+            transition: box-shadow 0.4s ease;
         }
 
         .history-summary {
@@ -1114,6 +1221,7 @@
             .indicator-grid { grid-template-columns: repeat(2,1fr) !important; }
             .error-stats { flex-direction: column; }
             .tw-pickers { grid-template-columns: 1fr; }
+            .guide-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 480px) {
             .market-overview { grid-template-columns: repeat(2,1fr) !important; }
@@ -1136,6 +1244,7 @@
             <h1>🚀 Kronos AI Trading Dashboard</h1>
             <div class="header-live">
                 <p style="margin:0;">AI-powered financial prediction &amp; live trading platform</p>
+                <button class="tw-jump-btn" onclick="openGuidePage()" aria-label="Open user guide">📘 User Guide</button>
                 <div class="header-clock" id="live-clock">--</div>
             </div>
         </div>
@@ -1205,6 +1314,12 @@
         <div class="main-content">
             <div class="control-panel">
                 <h2>🎯 Control Panel</h2>
+
+                <div class="guide-quick-link">
+                    <div class="guide-quick-link-title">New here? Open the dedicated guide page</div>
+                    <div class="guide-quick-link-text">Use the full user guide page for step-by-step instructions from data loading to safe trading.</div>
+                    <button class="tw-jump-btn" onclick="openGuidePage()" aria-label="Open full user guide page">Open Full User Guide</button>
+                </div>
 
                 <details class="control-section" open>
                     <summary>🔔 Alerts &amp; Trading Access</summary>
@@ -1300,11 +1415,12 @@
                             <option value="1h" selected>1 Hour</option>
                             <option value="1d">1 Day</option>
                         </select>
+                        <input type="number" id="fetch-days" min="1" max="365" value="20" style="width: 100px;" title="Number of days to fetch">
                     </div>
                     <button id="fetch-data-btn" class="btn btn-purple" style="margin-bottom: 0;">
                         📥 Fetch Data
                     </button>
-                    <small class="form-text" style="display: block; margin-top: 8px;">Instantly downloads historical data and saves it for prediction.</small>
+                    <small class="form-text" style="display: block; margin-top: 8px;">Instantly downloads historical data and saves it for prediction. Set fetch days to 20 for short-range data pulls.</small>
                 </div>
 
                 <!-- Data File Selection -->
@@ -1756,6 +1872,10 @@
             }
             tick();
             setInterval(tick, 1000);
+        }
+
+        function openGuidePage() {
+            window.location.href = '/guide';
         }
 
         // ===== TOAST SYSTEM =====
@@ -3123,6 +3243,10 @@
             document.getElementById('data-price-range').textContent = `${dataInfo.price_range.min.toFixed(4)} - ${dataInfo.price_range.max.toFixed(4)}`;
             document.getElementById('data-timeframe').textContent = dataInfo.timeframe;
             document.getElementById('data-prediction-cols').textContent = dataInfo.prediction_columns.join(', ');
+
+            if (dataInfo.rows < 520) {
+                showStatus('warning', `Loaded ${dataInfo.rows} rows. Window will be auto-adjusted for prediction.`);
+            }
             
             // Initialize time window slider
             initializeTimeWindowSlider(dataInfo);
@@ -3132,6 +3256,33 @@
         let sliderData = null;
         let isDragging = false;
         let currentHandle = null;
+
+        function getAdaptiveWindowConfig(totalRows) {
+            const rows = Math.max(1, parseInt(totalRows || 0, 10));
+
+            if (rows >= 520) {
+                return { lookback: 400, predLen: 120, windowSize: 520, adaptive: false };
+            }
+
+            // Keep prediction available for shorter datasets (for example 20-day 1h data).
+            let predLen = Math.max(24, Math.floor(rows * 0.2));
+            let lookback = rows - predLen;
+
+            if (lookback < 60) {
+                lookback = Math.max(20, Math.floor(rows * 0.7));
+                predLen = rows - lookback;
+            }
+
+            predLen = Math.max(1, predLen);
+            lookback = Math.max(1, lookback);
+
+            return {
+                lookback,
+                predLen,
+                windowSize: lookback + predLen,
+                adaptive: true
+            };
+        }
 
         // Initialize time window slider
         function initializeTimeSlider() {
@@ -3208,9 +3359,8 @@
             const startHandle = document.getElementById('start-handle');
             const selection = document.getElementById('slider-selection');
             
-            // Fixed window size of 520 data points
-            const windowSize = 520;
             const totalRows = sliderData ? sliderData.totalRows : 1000;
+            const { windowSize } = getAdaptiveWindowConfig(totalRows);
             const windowPercentage = windowSize / totalRows;
             
             // Ensure start handle doesn't cause window to exceed data range
@@ -3232,9 +3382,8 @@
             const endHandle = document.getElementById('end-handle');
             const selection = document.getElementById('slider-selection');
             
-            // Fixed window size of 520 data points
-            const windowSize = 520;
             const totalRows = sliderData ? sliderData.totalRows : 1000;
+            const { windowSize } = getAdaptiveWindowConfig(totalRows);
             const windowPercentage = windowSize / totalRows;
             
             // Ensure end handle doesn't cause window to exceed data range
@@ -3282,22 +3431,19 @@
                 dateInput.value = `${yyyy}-${mm}-${dd}`;
             }
             
-            // Display fixed window size
-            document.getElementById('window-size').textContent = `Window Size: 400 + 120 = 520 data points (fixed)`;
-            
-            // Input field values remain fixed
-            document.getElementById('lookback').value = 400;
-            document.getElementById('pred-len').value = 120;
+            const { lookback, predLen, windowSize, adaptive } = getAdaptiveWindowConfig(sliderData.totalRows);
+
+            document.getElementById('lookback').value = lookback;
+            document.getElementById('pred-len').value = predLen;
+            document.getElementById('window-size').textContent = adaptive
+                ? `Window Size: ${lookback} + ${predLen} = ${windowSize} data points (auto-adjusted)`
+                : `Window Size: 400 + 120 = 520 data points`;
         }
 
         // Update slider based on input fields
         function updateSliderFromInputs() {
             if (!sliderData) return;
-            
-            // Fixed window size: 400 + 120 = 520 data points
-            const lookback = 400;
-            const predLen = 120;
-            const windowSize = lookback + predLen; // Fixed at 520
+            const { lookback, predLen, windowSize, adaptive } = getAdaptiveWindowConfig(sliderData.totalRows);
             
             // Calculate slider position
             const totalRows = sliderData.totalRows;
@@ -3306,6 +3452,13 @@
                 // If window size exceeds total data amount, show error
                 showStatus('error', `Insufficient data, need at least ${windowSize} data points, currently only ${totalRows} available`);
                 return;
+            }
+
+            document.getElementById('lookback').value = lookback;
+            document.getElementById('pred-len').value = predLen;
+
+            if (adaptive) {
+                showStatus('warning', `Dataset has ${totalRows} rows, auto-adjusted prediction window to ${lookback}+${predLen}.`);
             }
             
             // Calculate slider position (default select first half of data)
@@ -3589,6 +3742,8 @@
         async function fetchOnlineData() {
             const ticker = document.getElementById('fetch-ticker').value;
             const interval = document.getElementById('fetch-interval').value;
+            const daysRaw = document.getElementById('fetch-days').value;
+            const days = Math.max(1, Math.min(365, parseInt(daysRaw || '20', 10)));
             
             if (!ticker) {
                 showStatus('error', 'Please enter a ticker symbol');
@@ -3601,7 +3756,8 @@
                 
                 const response = await axios.post('/api/fetch-data', {
                     ticker: ticker,
-                    interval: interval
+                    interval: interval,
+                    days: days
                 });
                 
                 if (response.data.success) {
@@ -3705,6 +3861,9 @@
             }
             if (!sliderData) {
                 errors.push('Load a data file before running prediction.');
+            }
+            if (sliderData && sliderData.totalRows < 40) {
+                errors.push('Dataset is too short for reliable prediction. Please fetch more data.');
             }
 
             return errors;

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kronos User Guide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0B0E14;
+            --surface-color: #151A22;
+            --border-color: #2B3342;
+            --text-primary: #E2E8F0;
+            --text-secondary: #94A3B8;
+            --neon-blue: #3B82F6;
+            --neon-green: #10B981;
+            --neon-orange: #F59E0B;
+            --neon-purple: #8B5CF6;
+            --neon-red: #EF4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 28px 18px 40px;
+        }
+
+        .hero {
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            background: radial-gradient(1200px 300px at 10% -20%, rgba(59,130,246,0.18), transparent 55%),
+                        radial-gradient(900px 260px at 85% -10%, rgba(139,92,246,0.12), transparent 50%),
+                        var(--surface-color);
+            padding: 22px;
+            margin-bottom: 16px;
+        }
+
+        .hero h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            background: linear-gradient(to right, #60A5FA, #A78BFA);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-secondary);
+            max-width: 900px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 14px;
+            border-radius: 999px;
+            border: 1px solid;
+            font-size: 0.86rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn.primary {
+            color: var(--neon-blue);
+            border-color: rgba(59,130,246,0.35);
+            background: rgba(59,130,246,0.14);
+        }
+
+        .btn.primary:hover {
+            filter: brightness(1.2);
+        }
+
+        .btn.ghost {
+            color: var(--text-secondary);
+            border-color: rgba(148,163,184,0.35);
+            background: rgba(148,163,184,0.08);
+        }
+
+        .btn.ghost:hover {
+            color: var(--text-primary);
+            border-color: rgba(148,163,184,0.55);
+        }
+
+        .toc {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: rgba(0,0,0,0.2);
+            padding: 12px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .toc a {
+            text-decoration: none;
+            color: var(--neon-blue);
+            border: 1px solid rgba(59,130,246,0.32);
+            background: rgba(59,130,246,0.1);
+            border-radius: 999px;
+            padding: 5px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .section-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(260px, 1fr));
+            gap: 12px;
+        }
+
+        .card {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--surface-color);
+            padding: 14px;
+        }
+
+        .card h2 {
+            font-size: 1.02rem;
+            margin-bottom: 8px;
+        }
+
+        .card ul, .card ol {
+            padding-left: 17px;
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            line-height: 1.65;
+        }
+
+        .callout {
+            margin-top: 12px;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 0.85rem;
+            border: 1px solid;
+        }
+
+        .callout.warn {
+            color: #FCD34D;
+            border-color: rgba(245,158,11,0.38);
+            background: rgba(245,158,11,0.1);
+        }
+
+        .callout.info {
+            color: #93C5FD;
+            border-color: rgba(59,130,246,0.35);
+            background: rgba(59,130,246,0.1);
+        }
+
+        .footer-nav {
+            margin-top: 16px;
+            text-align: center;
+        }
+
+        .footer-nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.84rem;
+        }
+
+        .footer-nav a:hover {
+            color: var(--text-primary);
+        }
+
+        @media (max-width: 820px) {
+            .section-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero h1 {
+                font-size: 1.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <section class="hero" id="top">
+            <h1>📘 Kronos User Guide</h1>
+            <p>
+                This page explains exactly how to use the website from first run to advanced comparison and safer trading decisions.
+                Follow the sections in order if you are new, or jump to any topic from the table of contents.
+            </p>
+            <div class="hero-actions">
+                <a class="btn primary" href="/">⬅ Back to Dashboard</a>
+                <a class="btn ghost" href="#quick-start">Start with Quick Start</a>
+            </div>
+        </section>
+
+        <nav class="toc" aria-label="Guide sections">
+            <a href="#quick-start">Quick Start</a>
+            <a href="#workflow">Core Workflow</a>
+            <a href="#modes">Prediction Modes</a>
+            <a href="#tuning">Model Tuning</a>
+            <a href="#indicators">Indicators</a>
+            <a href="#trading">Trading Safety</a>
+            <a href="#history-export">History and Export</a>
+            <a href="#troubleshooting">Troubleshooting</a>
+        </nav>
+
+        <main class="section-grid">
+            <section class="card" id="quick-start">
+                <h2>1) Quick Start (First Successful Prediction)</h2>
+                <ol>
+                    <li>In Data Source, choose a file and click Load Data.</li>
+                    <li>In Model Setup, choose model and device, then click Load Model.</li>
+                    <li>Keep default prediction parameters for first run.</li>
+                    <li>Click Start Prediction and wait for success status.</li>
+                    <li>Review the chart, prediction story, and comparison output.</li>
+                </ol>
+            </section>
+
+            <section class="card" id="workflow">
+                <h2>2) Core Workflow</h2>
+                <ol>
+                    <li>Load and validate data before any prediction.</li>
+                    <li>Pick model size based on speed vs quality needs.</li>
+                    <li>Select prediction mode and adjust window if needed.</li>
+                    <li>Run prediction, then inspect metrics and direction match.</li>
+                    <li>Compare multiple runs before making decisions.</li>
+                </ol>
+            </section>
+
+            <section class="card" id="modes">
+                <h2>3) Prediction Modes</h2>
+                <ul>
+                    <li><strong>Historical Comparison</strong>: predicts a past segment and compares against actual values.</li>
+                    <li><strong>Future Forecast</strong>: predicts forward where actual values are not yet known.</li>
+                    <li>Best practice: tune in historical mode first, then use future mode.</li>
+                </ul>
+            </section>
+
+            <section class="card" id="tuning">
+                <h2>4) Model and Parameter Tuning</h2>
+                <ul>
+                    <li>Temperature range: 0.1 to 2.0. Higher value means more randomness.</li>
+                    <li>top_p range: 0.1 to 1.0. Higher value considers broader options.</li>
+                    <li>Sample count range: 1 to 5. More samples increase runtime.</li>
+                    <li>Solid baseline: temperature 1.2 to 1.5, top_p 0.95+, sample count 2 to 3.</li>
+                </ul>
+            </section>
+
+            <section class="card" id="indicators">
+                <h2>5) Indicator Presets</h2>
+                <ul>
+                    <li>Trend preset helps read direction and momentum context.</li>
+                    <li>Momentum preset emphasizes RSI and MACD behavior.</li>
+                    <li>Volatility preset helps estimate risk and stop placement zones.</li>
+                    <li>Use indicators with model output, not in isolation.</li>
+                </ul>
+            </section>
+
+            <section class="card" id="trading">
+                <h2>6) Trading Safety Checklist</h2>
+                <ul>
+                    <li>Use API keys with minimum permissions only.</li>
+                    <li>Set stop-loss and take-profit before submitting orders.</li>
+                    <li>Start with smaller sizes and verify balances.</li>
+                    <li>Treat outputs as probabilistic guidance, not certainty.</li>
+                </ul>
+            </section>
+
+            <section class="card" id="history-export">
+                <h2>7) Prediction History and Export</h2>
+                <ul>
+                    <li>Use history filters to find stable and unstable runs.</li>
+                    <li>Compare runs using MAE and direction match.</li>
+                    <li>Export CSV or JSON to keep external records.</li>
+                    <li>Save chart images for trade journals and reviews.</li>
+                </ul>
+            </section>
+
+            <section class="card" id="troubleshooting">
+                <h2>8) Troubleshooting</h2>
+                <ul>
+                    <li>If model loading fails, verify model ID and internet.</li>
+                    <li>If prediction fails, validate OHLC columns and data length.</li>
+                    <li>If page does not load, restart the server and check terminal errors.</li>
+                    <li>If performance is slow, switch to smaller model or lower sample count.</li>
+                </ul>
+                <div class="callout warn"><strong>Data requirement:</strong> Use OHLC columns and enough records for a fixed 520-point window (400 lookback + 120 prediction).</div>
+                <div class="callout info"><strong>Security reminder:</strong> Keep API keys private, rotate keys, and avoid broad permissions.</div>
+            </section>
+        </main>
+
+        <div class="footer-nav">
+            <a href="#top">Back to top</a>
+        </div>
+    </div>
+</body>
+</html>

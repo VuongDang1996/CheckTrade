@@ -1,5 +1,6 @@
 import os
 import re
+import sqlite3
 import pandas as pd
 import numpy as np
 import yfinance as yf
@@ -31,6 +32,7 @@ CORS(app)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, 'data')
+HISTORY_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prediction_history.db')
 
 # Global variables to store models
 tokenizer = None
@@ -231,6 +233,9 @@ def save_prediction_results(file_path, prediction_type, prediction_results, actu
         # Save to file
         with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(save_data, f, indent=2, ensure_ascii=False)
+
+        # Also persist into local SQLite database for fast history queries.
+        upsert_history_record(filename, save_data)
         
         print(f"Prediction results saved to: {filepath}")
         return filepath
@@ -243,6 +248,161 @@ def save_prediction_results(file_path, prediction_type, prediction_results, actu
 def get_prediction_results_dir():
     """Return the prediction results directory path."""
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prediction_results')
+
+
+def init_history_db():
+    """Initialize local SQLite database for prediction history."""
+    conn = sqlite3.connect(HISTORY_DB_PATH)
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS prediction_history (
+                filename TEXT PRIMARY KEY,
+                timestamp TEXT,
+                file_path TEXT,
+                symbol TEXT,
+                prediction_type TEXT,
+                lookback INTEGER,
+                pred_len INTEGER,
+                direction TEXT,
+                predicted_change_pct REAL,
+                actual_change_pct REAL,
+                direction_match INTEGER,
+                mae REAL,
+                has_actual INTEGER NOT NULL DEFAULT 0,
+                record_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_hist_timestamp ON prediction_history(timestamp)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_hist_symbol ON prediction_history(symbol)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_hist_match ON prediction_history(direction_match)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_hist_actual ON prediction_history(has_actual)")
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_history_db_connection():
+    """Get SQLite connection with row mapping."""
+    init_history_db()
+    conn = sqlite3.connect(HISTORY_DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def build_history_row(filename, record):
+    """Build a DB row payload from a prediction record."""
+    metrics = compute_history_metrics(record)
+    prediction_params = record.get('prediction_params') or {}
+    file_path = record.get('file_path') or ''
+    symbol = os.path.basename(file_path) if file_path else 'unknown'
+    pred_change = metrics.get('predicted_change_pct')
+
+    if pred_change is None:
+        direction = 'unknown'
+    elif pred_change >= 0:
+        direction = 'up'
+    else:
+        direction = 'down'
+
+    direction_match = metrics.get('direction_match')
+    direction_match_int = None if direction_match is None else (1 if direction_match else 0)
+
+    return {
+        'filename': filename,
+        'timestamp': record.get('timestamp'),
+        'file_path': file_path,
+        'symbol': symbol,
+        'prediction_type': record.get('prediction_type'),
+        'lookback': prediction_params.get('lookback'),
+        'pred_len': prediction_params.get('pred_len'),
+        'direction': direction,
+        'predicted_change_pct': metrics.get('predicted_change_pct'),
+        'actual_change_pct': metrics.get('actual_change_pct'),
+        'direction_match': direction_match_int,
+        'mae': metrics.get('mae'),
+        'has_actual': 1 if metrics.get('has_actual') else 0,
+        'record_json': json.dumps(record, ensure_ascii=False),
+        'updated_at': datetime.datetime.now().isoformat()
+    }
+
+
+def upsert_history_record(filename, record):
+    """Insert or update a prediction record in the local SQLite history DB."""
+    try:
+        row = build_history_row(filename, record)
+        conn = get_history_db_connection()
+        try:
+            conn.execute(
+                """
+                INSERT INTO prediction_history (
+                    filename, timestamp, file_path, symbol, prediction_type,
+                    lookback, pred_len, direction, predicted_change_pct,
+                    actual_change_pct, direction_match, mae, has_actual,
+                    record_json, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(filename) DO UPDATE SET
+                    timestamp=excluded.timestamp,
+                    file_path=excluded.file_path,
+                    symbol=excluded.symbol,
+                    prediction_type=excluded.prediction_type,
+                    lookback=excluded.lookback,
+                    pred_len=excluded.pred_len,
+                    direction=excluded.direction,
+                    predicted_change_pct=excluded.predicted_change_pct,
+                    actual_change_pct=excluded.actual_change_pct,
+                    direction_match=excluded.direction_match,
+                    mae=excluded.mae,
+                    has_actual=excluded.has_actual,
+                    record_json=excluded.record_json,
+                    updated_at=excluded.updated_at
+                """,
+                (
+                    row['filename'], row['timestamp'], row['file_path'], row['symbol'], row['prediction_type'],
+                    row['lookback'], row['pred_len'], row['direction'], row['predicted_change_pct'],
+                    row['actual_change_pct'], row['direction_match'], row['mae'], row['has_actual'],
+                    row['record_json'], row['updated_at']
+                )
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        print(f"Failed to upsert history record {filename}: {e}")
+
+
+def sync_history_db_from_files():
+    """Backfill SQLite history DB from JSON files if entries are missing."""
+    results_dir = get_prediction_results_dir()
+    if not os.path.exists(results_dir):
+        return
+
+    files = [
+        f for f in os.listdir(results_dir)
+        if f.endswith('.json') and f.startswith('prediction_')
+    ]
+    if not files:
+        return
+
+    conn = get_history_db_connection()
+    try:
+        existing = {row['filename'] for row in conn.execute("SELECT filename FROM prediction_history").fetchall()}
+    finally:
+        conn.close()
+
+    for filename in files:
+        if filename in existing:
+            continue
+        filepath = os.path.join(results_dir, filename)
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                record = json.load(f)
+            upsert_history_record(filename, record)
+        except Exception as file_error:
+            print(f"Skipping invalid prediction record {filename}: {file_error}")
 
 
 def compute_history_metrics(record):
@@ -422,6 +582,11 @@ def create_prediction_chart(df, pred_df, lookback, pred_len, actual_df=None, his
 def index():
     """Home page"""
     return render_template('index.html')
+
+@app.route('/guide')
+def guide_page():
+    """Dedicated user guide page"""
+    return render_template('guide.html')
 
 @app.route('/api/data-files')
 def get_data_files():
@@ -716,19 +881,14 @@ def fetch_data():
         data = request.get_json()
         ticker = data.get('ticker', 'BTC-USD').upper()
         interval = data.get('interval', '1h')
+        days = int(data.get('days', 60))
+        days = max(1, min(3650, days))
+        min_required_rows = 520
         
-        # Mapping intervals to appropriate periods to ensure we get >520 points
-        period_map = {
-            '1m': '5d',
-            '5m': '60d',
-            '15m': '60d',
-            '30m': '60d',
-            '1h': '60d',
-            '1d': '3y'
-        }
-        period = period_map.get(interval, '60d')
+        # Use explicit day range from UI to support short data pulls (e.g., 20 days).
+        period = f'{days}d'
         
-        print(f"Fetching {ticker} data with {interval} interval...")
+        print(f"Fetching {ticker} data with {interval} interval for {days} days...")
         df = yf.download(tickers=ticker, period=period, interval=interval, progress=False)
         
         if len(df) == 0:
@@ -755,9 +915,7 @@ def fetch_data():
             return jsonify({'error': f'Missing expected columns from Yahoo Finance. Columns found: {list(df.columns)}'}), 400
             
         df.dropna(inplace=True)
-        
-        if len(df) < 520:
-            return jsonify({'error': f'Insufficient data fetched ({len(df)} rows). Model requires at least 520 rows.'}), 400
+        insufficient_rows = len(df) < min_required_rows
             
         output_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
         os.makedirs(output_dir, exist_ok=True)
@@ -767,10 +925,21 @@ def fetch_data():
         output_path = os.path.join(output_dir, f'{safe_ticker}.csv')
         
         df.to_csv(output_path, index=False)
+
+        message = f'Successfully fetched {len(df)} rows for {ticker} ({days} days, {interval}).'
+        warning = None
+        if insufficient_rows:
+            warning = f'Fetched data is below the default 520-row requirement for 400+120 prediction window. Consider more days, a smaller interval, or reducing lookback/prediction length.'
+            message += f' Warning: {warning}'
         
         return jsonify({
             'success': True,
-            'message': f'Successfully fetched {len(df)} rows for {ticker}!',
+            'message': message,
+            'warning': warning,
+            'rows': len(df),
+            'required_rows': min_required_rows,
+            'days': days,
+            'interval': interval,
             'file_name': f'{safe_ticker}.csv'
         })
         
@@ -1126,6 +1295,8 @@ def get_patterns():
 def get_prediction_history():
     """List recent prediction records with computed analysis summary."""
     try:
+        sync_history_db_from_files()
+
         all_records = (request.args.get('all') or '').strip().lower() == 'true'
         limit = int(request.args.get('limit', 20))
         limit = max(1, min(100, limit))
@@ -1138,89 +1309,90 @@ def get_prediction_history():
         match_filter = (request.args.get('match') or 'all').strip().lower()
         sort_by = (request.args.get('sort') or 'latest').strip().lower()
 
-        results_dir = get_prediction_results_dir()
-        if not os.path.exists(results_dir):
-            return jsonify({'success': True, 'items': [], 'summary': {'total': 0}})
+        where_clauses = []
+        query_params = []
 
-        files = [
-            f for f in os.listdir(results_dir)
-            if f.endswith('.json') and f.startswith('prediction_')
-        ]
-        files.sort(reverse=True)
-
-        items = []
-        selected_files = files if all_records else files[:limit]
-        for filename in selected_files:
-            filepath = os.path.join(results_dir, filename)
-            try:
-                with open(filepath, 'r', encoding='utf-8') as f:
-                    record = json.load(f)
-
-                metrics = compute_history_metrics(record)
-                prediction_params = record.get('prediction_params') or {}
-                file_path = record.get('file_path') or ''
-                symbol = os.path.basename(file_path) if file_path else 'unknown'
-                pred_change = metrics.get('predicted_change_pct')
-                if pred_change is None:
-                    direction = 'unknown'
-                elif pred_change >= 0:
-                    direction = 'up'
-                else:
-                    direction = 'down'
-
-                items.append({
-                    'filename': filename,
-                    'timestamp': record.get('timestamp'),
-                    'file_path': file_path,
-                    'symbol': symbol,
-                    'direction': direction,
-                    'prediction_type': record.get('prediction_type'),
-                    'lookback': prediction_params.get('lookback'),
-                    'pred_len': prediction_params.get('pred_len'),
-                    'metrics': metrics
-                })
-            except Exception as file_error:
-                print(f"Skipping invalid prediction record {filename}: {file_error}")
-
-        # Filters
         if symbol_query:
-            items = [i for i in items if symbol_query in (i.get('symbol') or '').lower()]
+            where_clauses.append("LOWER(symbol) LIKE ?")
+            query_params.append(f"%{symbol_query}%")
 
         if has_actual_filter in {'true', 'false'}:
-            want_actual = has_actual_filter == 'true'
-            items = [i for i in items if bool(i['metrics'].get('has_actual')) == want_actual]
+            where_clauses.append("has_actual = ?")
+            query_params.append(1 if has_actual_filter == 'true' else 0)
 
         if match_filter in {'true', 'false'}:
-            want_match = match_filter == 'true'
-            items = [
-                i for i in items
-                if i['metrics'].get('direction_match') is not None and i['metrics'].get('direction_match') == want_match
-            ]
+            where_clauses.append("direction_match = ?")
+            query_params.append(1 if match_filter == 'true' else 0)
 
-        # Sorting
-        if sort_by == 'oldest':
-            items.sort(key=lambda i: i.get('timestamp') or '')
-        elif sort_by == 'mae_asc':
-            items.sort(key=lambda i: (i['metrics'].get('mae') is None, i['metrics'].get('mae') or 0))
-        elif sort_by == 'mae_desc':
-            items.sort(key=lambda i: (i['metrics'].get('mae') is None, i['metrics'].get('mae') or 0), reverse=True)
-        elif sort_by == 'pred_abs_desc':
-            items.sort(key=lambda i: abs(i['metrics'].get('predicted_change_pct') or 0), reverse=True)
-        elif sort_by == 'actual_abs_desc':
-            items.sort(key=lambda i: abs(i['metrics'].get('actual_change_pct') or 0), reverse=True)
-        else:
-            items.sort(key=lambda i: i.get('timestamp') or '', reverse=True)
+        where_sql = ''
+        if where_clauses:
+            where_sql = 'WHERE ' + ' AND '.join(where_clauses)
 
-        filtered_total = len(items)
-        if not all_records:
-            start_idx = (page - 1) * page_size
-            end_idx = start_idx + page_size
-            items = items[start_idx:end_idx]
+        sort_map = {
+            'oldest': 'timestamp ASC',
+            'mae_asc': 'mae IS NULL, mae ASC',
+            'mae_desc': 'mae IS NULL, mae DESC',
+            'pred_abs_desc': 'ABS(COALESCE(predicted_change_pct, 0)) DESC',
+            'actual_abs_desc': 'ABS(COALESCE(actual_change_pct, 0)) DESC',
+            'latest': 'timestamp DESC'
+        }
+        order_sql = sort_map.get(sort_by, 'timestamp DESC')
 
-        # Maintain backward compatibility when only `limit` is provided
-        if not all_records and 'page' not in request.args and 'page_size' not in request.args:
-            items = items[:limit]
-            filtered_total = min(filtered_total, limit)
+        conn = get_history_db_connection()
+        try:
+            filtered_total = conn.execute(
+                f"SELECT COUNT(*) AS cnt FROM prediction_history {where_sql}",
+                query_params
+            ).fetchone()['cnt']
+
+            select_sql = f"""
+                SELECT
+                    filename, timestamp, file_path, symbol, direction,
+                    prediction_type, lookback, pred_len,
+                    predicted_change_pct, actual_change_pct,
+                    direction_match, mae, has_actual
+                FROM prediction_history
+                {where_sql}
+                ORDER BY {order_sql}
+            """
+
+            fetch_params = list(query_params)
+            if all_records:
+                rows = conn.execute(select_sql, fetch_params).fetchall()
+            elif 'page' not in request.args and 'page_size' not in request.args:
+                rows = conn.execute(select_sql + " LIMIT ?", fetch_params + [limit]).fetchall()
+                filtered_total = min(filtered_total, limit)
+            else:
+                start_idx = (page - 1) * page_size
+                rows = conn.execute(
+                    select_sql + " LIMIT ? OFFSET ?",
+                    fetch_params + [page_size, start_idx]
+                ).fetchall()
+        finally:
+            conn.close()
+
+        items = []
+        for row in rows:
+            direction_match = row['direction_match']
+            metrics = {
+                'predicted_change_pct': row['predicted_change_pct'],
+                'actual_change_pct': row['actual_change_pct'],
+                'direction_match': None if direction_match is None else bool(direction_match),
+                'mae': row['mae'],
+                'has_actual': bool(row['has_actual'])
+            }
+
+            items.append({
+                'filename': row['filename'],
+                'timestamp': row['timestamp'],
+                'file_path': row['file_path'],
+                'symbol': row['symbol'],
+                'direction': row['direction'],
+                'prediction_type': row['prediction_type'],
+                'lookback': row['lookback'],
+                'pred_len': row['pred_len'],
+                'metrics': metrics
+            })
 
         total = len(items)
         with_actual = [i for i in items if i['metrics'].get('has_actual')]
@@ -1282,16 +1454,32 @@ def get_prediction_history():
 def get_prediction_history_detail(filename):
     """Get a single prediction record and detailed metrics."""
     try:
+        sync_history_db_from_files()
+
         if '/' in filename or '\\' in filename or not filename.endswith('.json'):
             return jsonify({'success': False, 'error': 'Invalid filename'}), 400
 
-        results_dir = get_prediction_results_dir()
-        filepath = os.path.join(results_dir, filename)
-        if not os.path.exists(filepath):
-            return jsonify({'success': False, 'error': 'Record not found'}), 404
+        record = None
+        conn = get_history_db_connection()
+        try:
+            row = conn.execute(
+                "SELECT record_json FROM prediction_history WHERE filename = ?",
+                (filename,)
+            ).fetchone()
+        finally:
+            conn.close()
 
-        with open(filepath, 'r', encoding='utf-8') as f:
-            record = json.load(f)
+        if row and row['record_json']:
+            record = json.loads(row['record_json'])
+        else:
+            # Backward-compatible fallback to JSON files.
+            results_dir = get_prediction_results_dir()
+            filepath = os.path.join(results_dir, filename)
+            if not os.path.exists(filepath):
+                return jsonify({'success': False, 'error': 'Record not found'}), 404
+            with open(filepath, 'r', encoding='utf-8') as f:
+                record = json.load(f)
+            upsert_history_record(filename, record)
 
         metrics = compute_history_metrics(record)
         continuity = (record.get('analysis') or {}).get('continuity') or {}
@@ -1330,6 +1518,80 @@ def get_prediction_history_detail(filename):
         })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
+
+
+@app.route('/api/prediction-history/cleanup', methods=['POST'])
+def cleanup_prediction_history():
+    """Keep the newest N history rows and remove older rows from DB and optional JSON files."""
+    try:
+        sync_history_db_from_files()
+
+        payload = request.get_json(silent=True) or {}
+        keep_last = int(payload.get('keep_last', 200))
+        keep_last = max(1, min(20000, keep_last))
+        dry_run = bool(payload.get('dry_run', True))
+        delete_files = bool(payload.get('delete_files', True))
+
+        conn = get_history_db_connection()
+        try:
+            total_before = conn.execute("SELECT COUNT(*) AS cnt FROM prediction_history").fetchone()['cnt']
+            stale_rows = conn.execute(
+                """
+                SELECT filename
+                FROM prediction_history
+                ORDER BY timestamp DESC
+                LIMIT -1 OFFSET ?
+                """,
+                (keep_last,)
+            ).fetchall()
+
+            stale_filenames = [row['filename'] for row in stale_rows]
+
+            deleted_db_rows = 0
+            deleted_files = 0
+            missing_files = 0
+
+            if not dry_run and stale_filenames:
+                placeholders = ','.join(['?'] * len(stale_filenames))
+                cur = conn.execute(
+                    f"DELETE FROM prediction_history WHERE filename IN ({placeholders})",
+                    stale_filenames
+                )
+                deleted_db_rows = cur.rowcount
+                conn.commit()
+
+                if delete_files:
+                    results_dir = get_prediction_results_dir()
+                    for filename in stale_filenames:
+                        path = os.path.join(results_dir, filename)
+                        if os.path.exists(path):
+                            try:
+                                os.remove(path)
+                                deleted_files += 1
+                            except Exception as file_error:
+                                print(f"Failed to delete history file {path}: {file_error}")
+                        else:
+                            missing_files += 1
+
+            total_after = total_before if dry_run else conn.execute("SELECT COUNT(*) AS cnt FROM prediction_history").fetchone()['cnt']
+        finally:
+            conn.close()
+
+        return jsonify({
+            'success': True,
+            'dry_run': dry_run,
+            'keep_last': keep_last,
+            'delete_files': delete_files,
+            'total_before': total_before,
+            'candidates': len(stale_filenames),
+            'candidate_filenames_sample': stale_filenames[:20],
+            'deleted_db_rows': deleted_db_rows,
+            'deleted_files': deleted_files,
+            'missing_files': missing_files,
+            'total_after': total_after
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @app.route('/api/fear-greed', methods=['GET'])
