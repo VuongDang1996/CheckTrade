@@ -1,0 +1,2651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kronos Financial Prediction Web UI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0B0E14;
+            --surface-color: #151A22;
+            --surface-hover: #1E2532;
+            --border-color: #2B3342;
+            --text-primary: #E2E8F0;
+            --text-secondary: #94A3B8;
+            --accent-glow: rgba(99, 102, 241, 0.5);
+            --neon-green: #10B981;
+            --neon-red: #EF4444;
+            --neon-purple: #8B5CF6;
+            --neon-blue: #3B82F6;
+            --neon-orange: #F59E0B;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #60A5FA, #A78BFA);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .control-panel, .chart-container {
+            background: var(--surface-color);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .control-panel:hover, .chart-container:hover {
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6), 0 0 15px rgba(59, 130, 246, 0.05);
+        }
+
+        h2 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            background: #0B0E14;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .form-group select:focus,
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 70%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--neon-purple);
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px var(--neon-purple);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: var(--border-color);
+            border-radius: 2px;
+        }
+
+        .form-group span {
+            display: inline-block;
+            min-width: 40px;
+            font-weight: 600;
+            color: var(--neon-purple);
+            text-align: right;
+        }
+
+        .form-text {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            display: block;
+        }
+
+        .btn {
+            background: var(--surface-hover);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            background: #232D3F;
+            border-color: var(--text-secondary);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .btn-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--neon-green);
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .btn-success:hover {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: var(--neon-green);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--neon-orange);
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        .btn-warning:hover {
+            background: rgba(245, 158, 11, 0.2);
+            border-color: var(--neon-orange);
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-primary {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--neon-blue);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        .btn-primary:hover {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-purple {
+            background: rgba(139, 92, 246, 0.1);
+            color: var(--neon-purple);
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+        .btn-purple:hover {
+            background: rgba(139, 92, 246, 0.2);
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .status.success { background: rgba(16, 185, 129, 0.1); color: var(--neon-green); border: 1px solid rgba(16, 185, 129, 0.2); }
+        .status.error { background: rgba(239, 68, 68, 0.1); color: var(--neon-red); border: 1px solid rgba(239, 68, 68, 0.2); }
+        .status.info { background: rgba(59, 130, 246, 0.1); color: var(--neon-blue); border: 1px solid rgba(59, 130, 246, 0.2); }
+        .status.warning { background: rgba(245, 158, 11, 0.1); color: var(--neon-orange); border: 1px solid rgba(245, 158, 11, 0.2); }
+
+        .time-window-container {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .time-window-info { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 12px; color: var(--text-secondary); }
+        .slider-track { height: 4px; background: var(--border-color); border-radius: 2px; position: relative; margin: 15px 0; }
+        .slider-selection { position: absolute; height: 100%; background: var(--neon-blue); border-radius: 2px; }
+        .slider-handle { 
+            position: absolute; top: -6px; width: 16px; height: 16px; 
+            background: white; border-radius: 50%; cursor: pointer; 
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5); border: 2px solid var(--neon-blue);
+        }
+        .slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); margin-top: 5px; }
+
+        .data-info, .model-info {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .data-info p, .model-info p { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 4px; }
+        .data-info strong, .model-info strong { color: var(--text-primary); font-weight: 600; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .balance-box {
+            background: #0B0E14;
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .balance-box div:first-child { color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px; }
+        .balance-box div:last-child { color: var(--text-primary); font-size: 1.2rem; font-weight: 600; }
+
+        .recommendation-box {
+            background: rgba(16, 185, 129, 0.05);
+            border-left: 4px solid var(--neon-green);
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+        }
+
+        .comparison-section { background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-top: 20px; }
+        .comparison-info { background: #0B0E14; border: 1px solid var(--border-color); border-radius: 6px; padding: 15px; margin-bottom: 15px; }
+        .comparison-info p { color: var(--text-secondary); margin-bottom: 5px; }
+        .comparison-info strong { color: var(--text-primary); }
+
+        .error-stats { display: flex; gap: 15px; margin: 20px 0; }
+        .error-stat {
+            flex: 1;
+            background: #0B0E14;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        .error-stat h4 { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; }
+        .error-stat .value { font-size: 1.5rem; font-weight: 700; color: var(--neon-blue); }
+        .error-stat .unit { font-size: 0.75rem; color: var(--text-secondary); }
+
+        table.comparison-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.85rem; }
+        table.comparison-table th { background: #0B0E14; padding: 10px; border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 500; }
+        table.comparison-table td { padding: 10px; border: 1px solid var(--border-color); color: var(--text-primary); text-align: center; }
+
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid var(--neon-purple);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .loading { display: none; text-align: center; padding: 20px; color: var(--text-secondary); font-size: 0.9rem; }
+        .loading.show { display: block; }
+        
+        #chart {
+            width: 100%;
+            height: 600px;
+        }
+        
+
+        /* ===== TOAST NOTIFICATIONS ===== */
+        #toast-container {
+            position: fixed; top: 20px; right: 20px; z-index: 9999;
+            display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+        }
+        .toast {
+            display: flex; align-items: center; gap: 12px;
+            background: rgba(21, 26, 34, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 14px 18px;
+            min-width: 300px; max-width: 420px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            animation: slideInRight 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards;
+            pointer-events: all;
+            font-size: 0.9rem; font-weight: 500;
+        }
+        .toast.hide { animation: slideOutRight 0.3s ease forwards; }
+        .toast-icon { font-size: 1.3rem; flex-shrink: 0; }
+        .toast-body { flex: 1; }
+        .toast-title { font-weight: 700; margin-bottom: 2px; }
+        .toast-msg { color: var(--text-secondary); font-size: 0.82rem; }
+        .toast-close { cursor: pointer; opacity: 0.5; transition: opacity 0.2s; font-size: 1.1rem; }
+        .toast-close:hover { opacity: 1; }
+        .toast-progress { height: 3px; border-radius: 0 0 12px 12px;
+            position: absolute; bottom: 0; left: 0; border-radius: 0 0 12px 12px;
+            animation: toastProgress 4s linear forwards; }
+        .toast { position: relative; overflow: hidden; }
+        .toast.success { border-color: rgba(16,185,129,0.4); }
+        .toast.success .toast-title { color: #10B981; }
+        .toast.success .toast-progress { background: #10B981; }
+        .toast.error { border-color: rgba(239,68,68,0.4); }
+        .toast.error .toast-title { color: #EF4444; }
+        .toast.error .toast-progress { background: #EF4444; }
+        .toast.warning { border-color: rgba(245,158,11,0.4); }
+        .toast.warning .toast-title { color: #F59E0B; }
+        .toast.warning .toast-progress { background: #F59E0B; }
+        .toast.info { border-color: rgba(59,130,246,0.4); }
+        .toast.info .toast-title { color: #3B82F6; }
+        .toast.info .toast-progress { background: #3B82F6; }
+        @keyframes slideInRight {
+            from { transform: translateX(120%); opacity: 0; }
+            to   { transform: translateX(0);    opacity: 1; }
+        }
+        @keyframes slideOutRight {
+            from { transform: translateX(0);    opacity: 1; }
+            to   { transform: translateX(120%); opacity: 0; }
+        }
+        @keyframes toastProgress {
+            from { width: 100%; } to { width: 0%; }
+        }
+
+        /* ===== LIVE TICKER ENHANCEMENTS ===== */
+        #live-ticker { transition: box-shadow 0.3s ease; }
+        #ticker-price {
+            font-size: 1.6rem; font-weight: 700;
+            transition: color 0.5s ease;
+            font-variant-numeric: tabular-nums;
+        }
+        .ticker-flash-green { animation: flashGreen 0.8s ease; }
+        .ticker-flash-red   { animation: flashRed   0.8s ease; }
+        @keyframes flashGreen {
+            0%, 100% { color: var(--text-primary); text-shadow: none; }
+            50% { color: #10B981; text-shadow: 0 0 20px rgba(16,185,129,0.8); }
+        }
+        @keyframes flashRed {
+            0%, 100% { color: var(--text-primary); text-shadow: none; }
+            50% { color: #EF4444; text-shadow: 0 0 20px rgba(239,68,68,0.8); }
+        }
+        #ticker-symbol { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+        
+        /* ===== MODERN HEADER ===== */
+        .header-live { display: flex; align-items: center; justify-content: center; gap: 15px; }
+        .header-clock {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+        
+        /* ===== MODERN TIME WINDOW ===== */
+        .tw-card {
+            background: rgba(11,14,20,0.6);
+            border: 1px solid rgba(59,130,246,0.15);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+        .tw-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .tw-header h3 { margin: 0; font-size: 1rem; }
+        .tw-jump-btn {
+            font-size: 0.75rem; font-weight: 600;
+            background: rgba(59,130,246,0.1);
+            color: var(--neon-blue);
+            border: 1px solid rgba(59,130,246,0.3);
+            border-radius: 20px; padding: 4px 12px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .tw-jump-btn:hover { background: rgba(59,130,246,0.2); box-shadow: 0 0 10px rgba(59,130,246,0.3); }
+        .tw-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .tw-picker-group label {
+            display: block; font-size: 0.78rem; text-transform: uppercase;
+            letter-spacing: 0.8px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 600;
+        }
+        .tw-picker-group input[type=date] {
+            width: 100%; padding: 10px 12px;
+            background: #0B0E14;
+            border: 1px solid var(--border-color);
+            border-radius: 8px; color: var(--text-primary);
+            font-family: 'Inter', sans-serif; font-size: 0.9rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .tw-picker-group input[type=date]:focus {
+            outline: none; border-color: var(--neon-blue);
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+        }
+        .tw-picker-group input[type=date]::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+        .tw-start input:focus { border-color: var(--neon-blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+        .tw-end input:focus   { border-color: var(--neon-purple); box-shadow: 0 0 0 3px rgba(139,92,246,0.15); }
+        .tw-timeline {
+            display: flex; align-items: center; gap: 0; margin-top: 4px;
+            background: rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden;
+        }
+        .tw-tl-block {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; padding: 8px 0;
+        }
+        .tw-tl-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7; }
+        .tw-tl-val   { font-size: 0.8rem; font-weight: 600; margin-top: 2px; }
+        .tw-tl-lookback { flex: 4; background: rgba(59,130,246,0.12); border-right: 1px solid rgba(59,130,246,0.2); }
+        .tw-tl-pred     { flex: 1.2; background: rgba(139,92,246,0.12); }
+        .tw-tl-divider  { font-size: 1rem; color: var(--neon-purple); padding: 0 8px; opacity: 0.5; }
+        .tw-badge {
+            display: flex; gap: 8px; margin-top: 10px;
+        }
+        .tw-badge span {
+            font-size: 0.72rem; padding: 3px 9px; border-radius: 20px; font-weight: 600;
+        }
+        .tw-badge .b-lb { background: rgba(59,130,246,0.15); color: var(--neon-blue);   border: 1px solid rgba(59,130,246,0.3); }
+        .tw-badge .b-pr { background: rgba(139,92,246,0.15); color: var(--neon-purple); border: 1px solid rgba(139,92,246,0.3); }
+        .tw-badge .b-wn { background: rgba(16,185,129,0.15);  color: var(--neon-green);  border: 1px solid rgba(16,185,129,0.3); }
+
+
+        /* ===== PHASE 3: Animated Background ===== */
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: -1;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(59,130,246,0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(139,92,246,0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(16,185,129,0.03) 0%, transparent 50%);
+            animation: bgPulse 8s ease-in-out infinite alternate;
+        }
+        @keyframes bgPulse {
+            0%   { opacity: 0.6; }
+            100% { opacity: 1;   }
+        }
+        .glass-panel {
+            background: rgba(255,255,255,0.02) !important;
+            backdrop-filter: blur(20px) saturate(180%) !important;
+            border: 1px solid rgba(255,255,255,0.06) !important;
+            transition: box-shadow 0.3s ease, border-color 0.3s ease !important;
+        }
+        .glass-panel:hover {
+            border-color: rgba(59,130,246,0.15) !important;
+            box-shadow: 0 0 30px rgba(59,130,246,0.05) !important;
+        }
+
+        /* ===== PHASE 2: Indicator Panel ===== */
+        .indicator-panel {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .indicator-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-top: 14px;
+        }
+        .ind-card {
+            background: #0B0E14;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .ind-card:hover { border-color: rgba(59,130,246,0.3); box-shadow: 0 0 12px rgba(59,130,246,0.1); }
+        .ind-name  { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-secondary); margin-bottom: 8px; }
+        .ind-value { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+        .ind-badge {
+            display: inline-block; font-size: 0.7rem; font-weight: 700;
+            padding: 3px 10px; border-radius: 20px; letter-spacing: 0.5px;
+        }
+        .sig-BUY     { background: rgba(16,185,129,0.15); color: #10B981; border: 1px solid rgba(16,185,129,0.3); }
+        .sig-SELL    { background: rgba(239,68,68,0.15);  color: #EF4444; border: 1px solid rgba(239,68,68,0.3); }
+        .sig-NEUTRAL { background: rgba(148,163,184,0.1); color: #94A3B8; border: 1px solid rgba(148,163,184,0.2); }
+        .ind-overall {
+            display: flex; align-items: center; justify-content: center;
+            gap: 10px; margin-top: 16px; padding: 14px;
+            border-radius: 10px; background: rgba(0,0,0,0.3);
+        }
+
+        /* ===== PHASE 4: Risk Calculator ===== */
+        .risk-calc {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 15px;
+        }
+        .risk-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.9rem; }
+        .risk-row:last-child { border-bottom: none; }
+        .risk-label { color: var(--text-secondary); }
+        .risk-value { font-weight: 600; color: var(--text-primary); }
+        .rr-good { color: #10B981; }
+        .rr-bad  { color: #EF4444; }
+
+        /* ===== PHASE 5: Market Overview Grid ===== */
+        .market-overview {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        .market-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .market-card:hover {
+            border-color: rgba(59,130,246,0.4);
+            box-shadow: 0 0 20px rgba(59,130,246,0.1);
+            transform: translateY(-2px);
+        }
+        .mc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .mc-symbol { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+        .mc-change { font-size: 0.75rem; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+        .mc-price  { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); }
+        .mc-sparkline { height: 35px; margin-top: 8px; }
+
+
+        /* === Phase 7: Price Alerts Panel === */
+        .alerts-panel { background: rgba(245,158,11,0.04); border: 1px solid rgba(245,158,11,0.15); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+        .alert-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: rgba(0,0,0,0.2); border-radius: 8px; margin-bottom: 6px; font-size: 0.85rem; }
+        .alert-item .a-coin { font-weight: 700; color: var(--neon-blue); min-width: 40px; }
+        .alert-item .a-dir  { color: var(--text-secondary); margin: 0 6px; }
+        .alert-item .a-price { font-weight: 600; color: var(--text-primary); }
+        .alert-item .a-del  { cursor: pointer; color: var(--neon-red); font-size: 1rem; opacity: 0.6; transition: opacity 0.2s; }
+        .alert-item .a-del:hover { opacity: 1; }
+
+        /* === Phase 6.2: Win Rate Tracker === */
+        .win-rate-panel { display: flex; align-items: center; gap: 16px; padding: 14px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 12px; margin-top: 15px; }
+        .win-rate-ring  { width: 70px; height: 70px; flex-shrink: 0; }
+        .win-rate-info  { flex: 1; }
+        .win-rate-pct   { font-size: 1.4rem; font-weight: 700; color: var(--neon-green); }
+        .win-rate-label { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+        .win-history    { display: flex; gap: 4px; margin-top: 8px; }
+        .win-dot        { width: 10px; height: 10px; border-radius: 50%; }
+        .win-dot.w      { background: var(--neon-green); }
+        .win-dot.l      { background: var(--neon-red); }
+
+        /* === Phase 9.1: Fear & Greed === */
+        .fg-widget { background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+        .fg-dial   { display: flex; align-items: center; gap: 16px; }
+        .fg-value  { font-size: 2.5rem; font-weight: 800; }
+        .fg-class  { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+        /* === Phase 9.2: News Feed === */
+        .news-panel { margin-top: 20px; }
+        .news-item  { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; transition: background 0.2s; border-radius: 6px; }
+        .news-item:hover { background: rgba(255,255,255,0.02); }
+        .news-sent  { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+        .news-sent.bullish { background: var(--neon-green); }
+        .news-sent.bearish { background: var(--neon-red); }
+        .news-sent.neutral { background: var(--text-secondary); }
+        .news-title { font-size: 0.85rem; color: var(--text-primary); font-weight: 500; line-height: 1.4; }
+        .news-pub   { font-size: 0.72rem; color: var(--text-secondary); margin-top: 3px; }
+
+        /* === Phase 7.2: Auto Refresh === */
+        .auto-refresh-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: rgba(59,130,246,0.05); border: 1px solid rgba(59,130,246,0.15); border-radius: 10px; margin-bottom: 12px; font-size: 0.85rem; }
+        .toggle-switch { position: relative; width: 36px; height: 20px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; inset: 0; background: var(--border-color); border-radius: 20px; cursor: pointer; transition: 0.3s; }
+        .toggle-slider:before { content: ''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+        input:checked + .toggle-slider { background: var(--neon-blue); }
+        input:checked + .toggle-slider:before { transform: translateX(16px); }
+
+        /* === Phase 8: Export Buttons === */
+        .export-bar { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        .export-btn { font-size: 0.78rem; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer; border: 1px solid; transition: all 0.2s; background: transparent; }
+        .export-btn.csv  { color: var(--neon-green);  border-color: rgba(16,185,129,0.3); }
+        .export-btn.png  { color: var(--neon-blue);   border-color: rgba(59,130,246,0.3); }
+        .export-btn.copy { color: var(--neon-purple); border-color: rgba(139,92,246,0.3); }
+        .export-btn:hover { filter: brightness(1.3); }
+
+        /* === Phase 10.1: Settings Drawer === */
+        .settings-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 998; display: none; }
+        .settings-drawer  { position: fixed; top: 0; right: -420px; width: 380px; height: 100vh; background: var(--surface-color); border-left: 1px solid var(--border-color); z-index: 999; transition: right 0.35s cubic-bezier(0.34,1.56,0.64,1); overflow-y: auto; padding: 30px 25px; }
+        .settings-drawer.open { right: 0; }
+        .settings-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .settings-close  { cursor: pointer; font-size: 1.3rem; opacity: 0.6; transition: opacity 0.2s; }
+        .settings-close:hover { opacity: 1; }
+        .settings-section { margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--border-color); }
+        .settings-section h4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); margin-bottom: 14px; }
+        .settings-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.9rem; }
+        .settings-btn { position: fixed; bottom: 30px; right: 30px; width: 48px; height: 48px; border-radius: 50%; background: var(--surface-hover); border: 1px solid var(--border-color); font-size: 1.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; z-index: 997; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+        .settings-btn:hover { border-color: var(--neon-blue); box-shadow: 0 0 20px rgba(59,130,246,0.3); }
+
+        /* === Phase 10.2: Mobile === */
+        @media (max-width: 768px) {
+            .main-content { grid-template-columns: 1fr !important; }
+            .market-overview { grid-template-columns: repeat(3,1fr) !important; }
+            .header h1 { font-size: 1.8rem; }
+            .header-live { flex-direction: column; gap: 6px; }
+            #live-ticker { flex-direction: column; gap: 12px; padding: 12px 16px; }
+            .indicator-grid { grid-template-columns: repeat(2,1fr) !important; }
+            .error-stats { flex-direction: column; }
+            .tw-pickers { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 480px) {
+            .market-overview { grid-template-columns: repeat(2,1fr) !important; }
+            .container { padding: 15px 12px; }
+        }
+
+        @media (max-width: 1024px) { .market-overview { grid-template-columns: repeat(3, 1fr); } .indicator-grid { grid-template-columns: repeat(2,1fr); } }
+        @media (max-width: 600px)  { .market-overview { grid-template-columns: repeat(2, 1fr); } }
+
+        @media (max-width: 1024px) {
+            .main-content { grid-template-columns: 1fr; }
+            .error-stats, .flex-gap { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div id="toast-container"></div>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Kronos AI Trading Dashboard</h1>
+            <div class="header-live">
+                <p style="margin:0;">AI-powered financial prediction &amp; live trading platform</p>
+                <div class="header-clock" id="live-clock">--</div>
+            </div>
+        </div>
+
+        
+        <div id="live-ticker" class="glass-panel" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 25px; margin-bottom: 25px;">
+            <div style="display: flex; align-items: center; gap: 18px;">
+                <div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <div style="width:8px;height:8px;border-radius:50%;background:#10B981;box-shadow:0 0 8px #10B981;animation:spin 3s linear infinite;flex-shrink:0;"></div>
+                        <span id="ticker-symbol-label" style="font-size:0.85rem;font-weight:700;color:var(--neon-blue);letter-spacing:1px;">BTC/USDT</span>
+                        <span style="font-size:0.75rem;color:var(--text-secondary);">LIVE</span>
+                    </div>
+                    <div id="ticker-price" style="font-size:1.7rem;font-weight:700;margin-top:2px;">--</div>
+                </div>
+                <span id="ticker-change" style="font-size:0.95rem;font-weight:700;padding:5px 12px;border-radius:6px;background:rgba(255,255,255,0.05);">--</span>
+            </div>
+            <div style="display: flex; gap: 30px;">
+                <div style="text-align:center;">
+                    <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">24h High</div>
+                    <div id="ticker-high" style="font-weight:600;color:#10B981;">--</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">24h Low</div>
+                    <div id="ticker-low" style="font-weight:600;color:#EF4444;">--</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">24h Volume</div>
+                    <div id="ticker-vol" style="font-weight:600;color:var(--text-primary);">--</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Updated</div>
+                    <div id="ticker-time" style="font-weight:600;color:var(--text-secondary);font-size:0.85rem;">--</div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Phase 5: Market Overview Grid -->
+        <div class="market-overview" id="market-overview">
+            <div class="market-card" id="mc-BTCUSDT" onclick="selectMarketCoin('BTCUSDT')">
+                <div class="mc-header"><span class="mc-symbol">BTC</span><span class="mc-change" id="mc-change-BTCUSDT">--</span></div>
+                <div class="mc-price" id="mc-price-BTCUSDT">--</div>
+                <div id="mc-spark-BTCUSDT" class="mc-sparkline"></div>
+            </div>
+            <div class="market-card" id="mc-ETHUSDT" onclick="selectMarketCoin('ETHUSDT')">
+                <div class="mc-header"><span class="mc-symbol">ETH</span><span class="mc-change" id="mc-change-ETHUSDT">--</span></div>
+                <div class="mc-price" id="mc-price-ETHUSDT">--</div>
+                <div id="mc-spark-ETHUSDT" class="mc-sparkline"></div>
+            </div>
+            <div class="market-card" id="mc-SOLUSDT" onclick="selectMarketCoin('SOLUSDT')">
+                <div class="mc-header"><span class="mc-symbol">SOL</span><span class="mc-change" id="mc-change-SOLUSDT">--</span></div>
+                <div class="mc-price" id="mc-price-SOLUSDT">--</div>
+                <div id="mc-spark-SOLUSDT" class="mc-sparkline"></div>
+            </div>
+            <div class="market-card" id="mc-BNBUSDT" onclick="selectMarketCoin('BNBUSDT')">
+                <div class="mc-header"><span class="mc-symbol">BNB</span><span class="mc-change" id="mc-change-BNBUSDT">--</span></div>
+                <div class="mc-price" id="mc-price-BNBUSDT">--</div>
+                <div id="mc-spark-BNBUSDT" class="mc-sparkline"></div>
+            </div>
+            <div class="market-card" id="mc-XRPUSDT" onclick="selectMarketCoin('XRPUSDT')">
+                <div class="mc-header"><span class="mc-symbol">XRP</span><span class="mc-change" id="mc-change-XRPUSDT">--</span></div>
+                <div class="mc-price" id="mc-price-XRPUSDT">--</div>
+                <div id="mc-spark-XRPUSDT" class="mc-sparkline"></div>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="control-panel">
+                <h2>🎯 Control Panel</h2>
+
+                <!-- Phase 7.1: Price Alert System -->
+                <div id="price-alerts-container" style="background:rgba(245,158,11,0.04);border:1px solid rgba(245,158,11,0.15);border-radius:12px;padding:16px;margin-bottom:20px;">
+                    <h3 style="margin:0 0 12px 0;color:var(--neon-orange);">&#128276; Price Alerts</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr 70px auto;gap:6px;margin-bottom:10px;align-items:center;">
+                        <select id="alert-coin" style="padding:8px;background:#0B0E14;border:1px solid var(--border-color);border-radius:6px;color:var(--text-primary);font-size:0.82rem;">
+                            <option value="BTCUSDT">BTC</option>
+                            <option value="ETHUSDT">ETH</option>
+                            <option value="SOLUSDT">SOL</option>
+                            <option value="BNBUSDT">BNB</option>
+                            <option value="XRPUSDT">XRP</option>
+                        </select>
+                        <input type="number" id="alert-price" placeholder="Price $" style="padding:8px;background:#0B0E14;border:1px solid var(--border-color);border-radius:6px;color:var(--text-primary);font-size:0.82rem;width:100%;">
+                        <select id="alert-dir" style="padding:8px;background:#0B0E14;border:1px solid var(--border-color);border-radius:6px;color:var(--text-primary);font-size:0.82rem;">
+                            <option value="above">&#8593; Above</option>
+                            <option value="below">&#8595; Below</option>
+                        </select>
+                        <button onclick="addAlert()" class="tw-jump-btn">+ Add</button>
+                    </div>
+                    <div id="alerts-list"><div style="font-size:0.8rem;color:var(--text-secondary);">No alerts set.</div></div>
+                </div>
+
+
+                <!-- Binance API Setup -->
+                <div class="form-group" class="glass-panel">
+                    <h3 style="color: var(--neon-orange);">🔑 Binance API Setup</h3>
+                    <div id="binance-status" style="margin-bottom: 10px;">
+                        <span id="binance-status-badge" style="background: rgba(239, 68, 68, 0.1); color: var(--neon-red); padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">Not Configured</span>
+                    </div>
+                    <label for="binance-key">API Key:</label>
+                    <input type="password" id="binance-key" placeholder="Enter Binance API Key">
+                    <label for="binance-secret" style="margin-top: 10px;">Secret Key:</label>
+                    <input type="password" id="binance-secret" placeholder="Enter Binance Secret Key">
+                    <button id="save-binance-btn" class="btn btn-warning" >Save API Keys</button>
+                    <small class="form-text">Keys are saved locally in binance_config.json. Use a secure API key with Spot Trading enabled.</small>
+                </div>
+
+                <!-- Model Selection -->
+                <div class="form-group">
+                    <label for="model-select">Select Model:</label>
+                    <select id="model-select">
+                        <option value="">Please load available models first</option>
+                    </select>
+                    <small class="form-text">Select the Kronos model to use</small>
+                </div>
+
+                <!-- Device Selection -->
+                <div class="form-group">
+                    <label for="device-select">Select Device:</label>
+                    <select id="device-select">
+                        <option value="cpu">CPU</option>
+                        <option value="cuda">CUDA (NVIDIA GPU)</option>
+                        <option value="mps">MPS (Apple Silicon)</option>
+                    </select>
+                    <small class="form-text">Select the device to run the model on</small>
+                </div>
+
+                <!-- Model Status -->
+                <div id="model-status" class="status info" style="display: none;">
+                    Model status information
+                </div>
+
+                <!-- Load Model Button -->
+                <button id="load-model-btn" class="btn btn-purple">
+                    🔄 Load Model
+                </button>
+
+                <hr style="margin: 20px 0; border: 1px solid #e2e8f0;">
+
+                <!-- Fetch Online Data -->
+                <div class="form-group" style="background: #f0f4f8; padding: 15px; border-radius: 8px; border: 1px dashed #cbd5e0; margin-bottom: 20px;">
+                    <label for="fetch-ticker">Fetch Online Data (Yahoo Finance):</label>
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <input type="text" id="fetch-ticker" placeholder="e.g. BTC-USD or AAPL" value="BTC-USD" style="flex: 2;">
+                        <select id="fetch-interval" style="flex: 1;">
+                            <option value="15m">15 Min</option>
+                            <option value="1h" selected>1 Hour</option>
+                            <option value="1d">1 Day</option>
+                        </select>
+                    </div>
+                    <button id="fetch-data-btn" class="btn btn-purple" style="margin-bottom: 0;">
+                        📥 Fetch Data
+                    </button>
+                    <small class="form-text" style="display: block; margin-top: 8px;">Instantly downloads historical data and saves it for prediction.</small>
+                </div>
+
+                <!-- Data File Selection -->
+                <div class="form-group">
+                    <label for="data-file-select">Select Data File:</label>
+                    <select id="data-file-select">
+                        <option value="">Please load data file list first</option>
+                    </select>
+                    <small class="form-text">Select K-line data file from data directory</small>
+                </div>
+
+                <button id="load-data-btn" class="btn btn-purple">
+                    📁 Load Data
+                </button>
+
+                <!-- Data Information Display -->
+                <div id="data-info" class="data-info" style="display: none;">
+                    <h3>📊 Data Information</h3>
+                    <p><strong>Rows:</strong> <span id="data-rows">-</span></p>
+                    <p><strong>Columns:</strong> <span id="data-cols">-</span></p>
+                    <p><strong>Time Range:</strong> <span id="data-time-range">-</span></p>
+                    <p><strong>Price Range:</strong> <span id="data-price-range">-</span></p>
+                    <p><strong>Time Frequency:</strong> <span id="data-timeframe">-</span></p>
+                    <p><strong>Prediction Columns:</strong> <span id="data-prediction-cols">-</span></p>
+                </div>
+
+                <hr style="margin: 20px 0; border: 1px solid #e2e8f0;">
+
+                <!-- Prediction Mode Selector -->
+                <div class="form-group" style="background: #ebf8ff; padding: 15px; border-radius: 8px; border: 1px solid #90cdf4;">
+                    <label>Prediction Mode:</label>
+                    <div style="display: flex; gap: 20px; margin-top: 10px;">
+                        <label style="font-weight: normal; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                            <input type="radio" name="prediction-mode" value="historical" checked onchange="toggleTimeWindow(this.value)">
+                            Historical Comparison (Predict Past)
+                        </label>
+                        <label style="font-weight: normal; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                            <input type="radio" name="prediction-mode" value="future" onchange="toggleTimeWindow(this.value)">
+                            True Future Forecast (Predict Future)
+                        </label>
+                    </div>
+                    <small class="form-text" style="display: block; margin-top: 8px;">
+                        <strong>Historical Comparison:</strong> Uses the slider below to pick a past window and compares prediction to actual data.<br>
+                        <strong>True Future Forecast:</strong> Automatically locks onto the very end of your data and predicts 120 data points into the unknown future.
+                    </small>
+                </div>
+
+                <!-- Modern Time Window Selector -->
+                <div class="tw-card" id="time-window-container">
+                    <div class="tw-header">
+                        <h3 style="margin:0;">⏰ Time Window Selection</h3>
+                        <button class="tw-jump-btn" onclick="jumpToLatest()">⚡ Jump to Latest</button>
+                    </div>
+
+                    <div class="tw-pickers">
+                        <div class="tw-picker-group tw-start">
+                            <label>🟦 Start Date (Lookback)</label>
+                            <input type="date" id="exact-start-date" onchange="updateSliderFromDate()">
+                        </div>
+                        <div class="tw-picker-group tw-end">
+                            <label>🟣 End Date (Prediction ends)</label>
+                            <input type="date" id="exact-end-date" onchange="updateSliderFromEndDate()" title="Auto-calculated. You can also set end date manually.">
+                        </div>
+                    </div>
+
+                    <div class="tw-timeline">
+                        <div class="tw-tl-block tw-tl-lookback" style="flex:4">
+                            <div class="tw-tl-label" style="color:var(--neon-blue);">Lookback</div>
+                            <div class="tw-tl-val" style="color:var(--neon-blue);">400 hrs</div>
+                        </div>
+                        <div class="tw-tl-block tw-tl-pred" style="flex:1.2">
+                            <div class="tw-tl-label" style="color:var(--neon-purple);">Predict</div>
+                            <div class="tw-tl-val" style="color:var(--neon-purple);">120 hrs</div>
+                        </div>
+                    </div>
+
+                    <div class="tw-badge" style="margin-top:12px;">
+                        <span class="b-lb">📅 Start: <strong id="window-start">--</strong></span>
+                        <span class="b-pr">📅 End: <strong id="window-end">--</strong></span>
+                        <span class="b-wn" id="window-size">~21 days total</span>
+                    </div>
+
+                    <!-- Hidden slider handles kept for JS compatibility -->
+                    <div style="display:none">
+                        <div id="start-handle" style="left:0%"></div>
+                        <div id="slider-selection"></div>
+                        <div id="end-handle" style="left:52%"></div>
+                        <span id="min-label"></span>
+                        <span id="max-label"></span>
+                    </div>
+                </div>
+
+                <!-- Prediction Parameters -->
+                <div class="form-group">
+                    <label for="lookback">Lookback Window Size:</label>
+                    <input type="number" id="lookback" value="400" readonly>
+                    <small class="form-text">Fixed at 400 data points</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="pred-len">Prediction Length:</label>
+                    <input type="number" id="pred-len" value="120" readonly>
+                    <small class="form-text">Fixed at 120 data points</small>
+                </div>
+
+                <!-- Prediction Quality Parameters -->
+                <div class="form-group">
+                    <label for="temperature">Prediction Temperature (T):</label>
+                    <input type="range" id="temperature" value="1.0" min="0.1" max="2.0" step="0.1">
+                    <span id="temperature-value">1.0</span>
+                    <small class="form-text">Controls prediction randomness, higher values make predictions more diverse, lower values make predictions more conservative</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="top-p">Nucleus Sampling Parameter (top_p):</label>
+                    <input type="range" id="top-p" value="0.9" min="0.1" max="1.0" step="0.1">
+                    <span id="top-p-value">0.9</span>
+                    <small class="form-text">Controls prediction diversity, higher values consider broader probability distributions</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="sample-count">Sample Count:</label>
+                    <input type="number" id="sample-count" value="1" min="1" max="5" step="1">
+                    <small class="form-text">Generate multiple prediction samples to improve quality (recommended 1-3)</small>
+                </div>
+
+                <button id="predict-btn" class="btn btn-success" disabled>
+                    🔮 Start Prediction
+                </button>
+
+                <!-- Loading Status -->
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Processing, please wait...</p>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h2>📈 Prediction Results Chart</h2>
+                <div id="chart"></div>
+                
+                <!-- Binance Trading Panel -->
+                <div id="trading-section" class="trading-section" style="display: none;" class="glass-panel">
+                    <h3 style="color: var(--neon-blue); margin-top: 0;">🚀 Binance Spot Trading</h3>
+                    
+                    <div style="display: flex; gap: 20px; margin-bottom: 15px;">
+                        <div style="flex: 1;">
+                            <div class="balance-box" style="margin-bottom: 10px;">
+                                <div>USDT Balance</div>
+                                <div id="usdt-balance">0.00</div>
+                            </div>
+                            <div class="balance-box">
+                                <div>BTC Balance</div>
+                                <div id="btc-balance">0.00000</div>
+                            </div>
+                        </div>
+                        <div style="flex: 1;" class="balance-box">
+                            <div style="margin-bottom: 5px;">Portfolio Allocation</div>
+                            <div id="portfolio-chart" style="width: 100%; height: 160px;"></div>
+                        </div>
+                    </div>
+
+                    <div id="trade-recommendation" class="recommendation-box">
+                        <strong>Prediction Analysis:</strong> <span id="trade-analysis-text">Loading...</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="trade-action">Action:</label>
+                        <select id="trade-action" >
+                            <option value="BUY">BUY BTC (Spend USDT)</option>
+                            <option value="SELL">SELL BTC (Get USDT)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="trade-amount">Amount:</label>
+                        <input type="number" id="trade-amount" placeholder="Enter amount..." >
+                        <small class="form-text" id="trade-amount-helper">If BUY, enter USDT amount. If SELL, enter BTC amount.</small>
+                    </div>
+                    
+                        <!-- Phase 4: Stop-Loss / Take-Profit -->
+                        <div class="risk-calc" id="risk-calc-section" style="display:none;">
+                            <h4 style="margin:0 0 12px 0;color:var(--neon-orange);">⚠️ Risk Management</h4>
+                            <div class="form-group" style="margin-bottom:10px;">
+                                <label style="font-size:0.8rem;">Stop-Loss Price (USDT)</label>
+                                <input type="number" id="stop-loss-price" placeholder="e.g. 75000" oninput="updateRiskCalc()">
+                            </div>
+                            <div class="form-group" style="margin-bottom:12px;">
+                                <label style="font-size:0.8rem;">Take-Profit Price (USDT)</label>
+                                <input type="number" id="take-profit-price" placeholder="e.g. 90000" oninput="updateRiskCalc()">
+                            </div>
+                            <div id="risk-summary">
+                                <div class="risk-row"><span class="risk-label">Entry Price</span><span class="risk-value" id="rk-entry">--</span></div>
+                                <div class="risk-row"><span class="risk-label">Stop-Loss</span><span class="risk-value rr-bad" id="rk-sl">--</span></div>
+                                <div class="risk-row"><span class="risk-label">Take-Profit</span><span class="risk-value rr-good" id="rk-tp">--</span></div>
+                                <div class="risk-row"><span class="risk-label">Max Loss</span><span class="risk-value rr-bad" id="rk-loss">--</span></div>
+                                <div class="risk-row"><span class="risk-label">Max Gain</span><span class="risk-value rr-good" id="rk-gain">--</span></div>
+                                <div class="risk-row"><span class="risk-label">R:R Ratio</span><span class="risk-value" id="rk-rr">--</span></div>
+                            </div>
+                        </div>
+
+                    <button id="execute-trade-btn" class="btn btn-primary" style="font-size: 1.1rem; padding: 12px; margin-top: 10px;">
+                        ⚡ Execute Trade on Binance
+                    </button>
+                </div>
+                
+                
+                <!-- Phase 9: Fear & Greed + News -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;" id="intelligence-row">
+                    <div class="fg-widget">
+                        <h3 style="margin:0 0 12px 0;font-size:1rem;">😱 Fear & Greed Index</h3>
+                        <div class="fg-dial">
+                            <div id="fg-gauge" style="width:80px;height:80px;flex-shrink:0;"></div>
+                            <div>
+                                <div class="fg-value" id="fg-value">--</div>
+                                <div class="fg-class" id="fg-class" style="color:var(--text-secondary);">Loading...</div>
+                                <div style="font-size:0.72rem;color:var(--text-secondary);margin-top:4px;">0=Extreme Fear → 100=Extreme Greed</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="win-rate-panel" style="flex-direction:column;align-items:flex-start;">
+                        <div style="display:flex;align-items:center;gap:16px;width:100%;">
+                            <div id="win-rate-ring-container" style="width:70px;height:70px;flex-shrink:0;"></div>
+                            <div class="win-rate-info">
+                                <div class="win-rate-pct" id="win-rate-pct">--</div>
+                                <div class="win-rate-label">Direction Accuracy</div>
+                                <div style="font-size:0.75rem;color:var(--text-secondary);" id="win-rate-trades">No predictions yet</div>
+                            </div>
+                        </div>
+                        <div class="win-history" id="win-history"></div>
+                    </div>
+                </div>
+
+                <!-- News Feed -->
+                <div class="fg-widget news-panel" style="margin-top:20px;" id="news-panel">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                        <h3 style="margin:0;font-size:1rem;">📰 Crypto News</h3>
+                        <div style="display:flex;gap:6px;">
+                            <button class="tw-jump-btn" onclick="filterNews('all')" id="news-all">All</button>
+                            <button class="tw-jump-btn" onclick="filterNews('bullish')" id="news-bull">🟢 Bull</button>
+                            <button class="tw-jump-btn" onclick="filterNews('bearish')" id="news-bear">🔴 Bear</button>
+                        </div>
+                    </div>
+                    <div id="news-list"><div style="color:var(--text-secondary);font-size:0.85rem;">Loading news...</div></div>
+                </div>
+
+                <!-- Export Bar -->
+                <div class="export-bar" id="export-bar" style="display:none;">
+                    <button class="export-btn csv" onclick="exportCSV()">📥 Export CSV</button>
+                    <button class="export-btn png" onclick="exportChartPNG()">📸 Save Chart</button>
+                    <button class="export-btn copy" onclick="copyReport()">📋 Copy Report</button>
+                </div>
+
+                <!-- Comparison Analysis -->
+                <div id="comparison-section" class="comparison-section" style="display: none;">
+                    <h3>📊 Prediction vs Actual Data Comparison</h3>
+                    <div id="comparison-info" class="comparison-info">
+                        <p><strong>Prediction Type:</strong> <span id="prediction-type">-</span></p>
+                        <p><strong>Comparison Data:</strong> <span id="comparison-data">-</span></p>
+                    </div>
+                    
+                    <div class="error-stats">
+                        <div class="error-stat">
+                            <h4>Mean Absolute Error</h4>
+                            <div class="value" id="mae">-</div>
+                            <div class="unit">Price Units</div>
+                        </div>
+                        <div class="error-stat">
+                            <h4>Root Mean Square Error</h4>
+                            <div class="value" id="rmse">-</div>
+                            <div class="unit">Price Units</div>
+                        </div>
+                        <div class="error-stat">
+                            <h4>Mean Absolute Percentage Error</h4>
+                            <div class="value" id="mape">-</div>
+                            <div class="unit">%</div>
+                        </div>
+                    </div>
+                    
+                    <!-- PnL Backtesting Simulator -->
+                    <div id="pnl-simulator" class="glass-panel">
+                        <h3 style="margin-top: 0; color: var(--neon-green);">💰 PnL Backtesting Simulator</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 15px;">Hypothetical result if you executed a trade with 10,000 USDT based on the AI's prediction at the start of this historical window.</p>
+                        
+                        <div style="display: flex; gap: 20px;">
+                            <div class="balance-box">
+                                <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 5px;">AI Recommendation</div>
+                                <div id="pnl-recommendation" style="font-size: 1.2rem; font-weight: bold; color: var(--text-primary);">-</div>
+                            </div>
+                            <div class="balance-box">
+                                <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 5px;">Actual Market Move</div>
+                                <div id="pnl-actual-move" style="font-size: 1.2rem; font-weight: bold; color: var(--text-primary);">-</div>
+                            </div>
+                            <div class="balance-box" style="border: 2px solid var(--border-color);" id="pnl-result-box">
+                                <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 5px;">Simulated PnL</div>
+                                <div id="pnl-result-value" style="font-size: 1.4rem; font-weight: bold;">-</div>
+                            </div>
+                        </div>
+                    
+                    </div>
+                    
+                    <!-- Trade History Log -->
+                    <div id="trade-history-section" style="margin-top: 30px;">
+                        <h3>📋 Simulated Trade History</h3>
+                        <table class="comparison-table" id="trade-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Action</th>
+                                    <th>Price Change</th>
+                                    <th>Net PnL</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trade-history-tbody">
+                                <!-- Dynamic rows go here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="error-details">
+                        <h4>Detailed Comparison Data:</h4>
+                        <div style="max-height: 300px; overflow-y: auto;">
+                            <table class="comparison-table">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Actual Open</th>
+                                        <th>Predicted Open</th>
+                                        <th>Actual High</th>
+                                        <th>Predicted High</th>
+                                        <th>Actual Low</th>
+                                        <th>Predicted Low</th>
+                                        <th>Actual Close</th>
+                                        <th>Predicted Close</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="comparison-tbody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentDataFile = null;
+        let currentDataInfo = null;
+        let availableModels = [];
+        let modelLoaded = false;
+
+        // Initialize after page loads
+        
+        // ===== LIVE CLOCK =====
+        function startLiveClock() {
+            const el = document.getElementById('live-clock');
+            if (!el) return;
+            function tick() {
+                const now = new Date();
+                el.textContent = now.toLocaleString('en-GB', {
+                    day:'2-digit', month:'2-digit', year:'numeric',
+                    hour:'2-digit', minute:'2-digit', second:'2-digit'
+                });
+            }
+            tick();
+            setInterval(tick, 1000);
+        }
+
+        // ===== TOAST SYSTEM =====
+        let _toastPrev = null;
+        function toast(type, title, msg) {
+            const icons = { success:'✅', error:'❌', warning:'⚠️', info:'ℹ️' };
+            const container = document.getElementById('toast-container');
+            if (!container) { console.log(type, title, msg); return; }
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            t.innerHTML = `
+                <div class="toast-icon">${icons[type]||'📢'}</div>
+                <div class="toast-body">
+                    <div class="toast-title">${title}</div>
+                    ${msg ? `<div class="toast-msg">${msg}</div>` : ''}
+                </div>
+                <div class="toast-close" onclick="this.parentElement.remove()">✕</div>
+                <div class="toast-progress"></div>
+            `;
+            container.appendChild(t);
+            setTimeout(() => {
+                t.classList.add('hide');
+                setTimeout(() => t.remove(), 300);
+            }, 4000);
+        }
+
+        // Override showStatus to also fire a toast
+        const _origShowStatus = showStatus;
+        function showStatus(type, message) {
+            _origShowStatus(type, message);
+            const titleMap = { success:'Success', error:'Error', warning:'Warning', info:'Info' };
+            toast(type, titleMap[type] || 'Notice', message);
+        }
+
+        // ===== ENHANCED TICKER with animations + symbol-aware =====
+        let _lastTickerPrice = null;
+        async function fetchLiveTicker() {
+            try {
+                const sourceEl = document.getElementById('data-source-type');
+                const symEl    = document.getElementById('live-symbol');
+                const symbol   = (sourceEl && sourceEl.value === 'live' && symEl) ? symEl.value : 'BTCUSDT';
+                const displaySymbol = symbol.replace('USDT', '/USDT');
+                
+                const el = document.getElementById('ticker-symbol-label');
+                if (el) el.textContent = displaySymbol;
+                
+                const response = await axios.get(`/api/binance/ticker?symbol=${symbol}`);
+                if (!response.data.success) return;
+                const d = response.data;
+
+                // Price flash animation
+                const priceEl = document.getElementById('ticker-price');
+                if (priceEl) {
+                    const newPrice = d.price;
+                    const fmt = newPrice.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+                    priceEl.textContent = '$' + fmt;
+                    if (_lastTickerPrice !== null) {
+                        priceEl.classList.remove('ticker-flash-green','ticker-flash-red');
+                        void priceEl.offsetWidth; // reflow
+                        priceEl.classList.add(newPrice >= _lastTickerPrice ? 'ticker-flash-green' : 'ticker-flash-red');
+                    }
+                    _lastTickerPrice = newPrice;
+                }
+                
+                const changeEl = document.getElementById('ticker-change');
+                if (changeEl) {
+                    const c = d.change_pct;
+                    changeEl.textContent = (c > 0 ? '+' : '') + c.toFixed(2) + '%';
+                    changeEl.style.color = c >= 0 ? 'var(--neon-green)' : 'var(--neon-red)';
+                    changeEl.style.background = c >= 0 ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)';
+                    changeEl.style.border = c >= 0 ? '1px solid rgba(16,185,129,0.3)' : '1px solid rgba(239,68,68,0.3)';
+                }
+
+                const setEl = (id, val) => { const e = document.getElementById(id); if(e) e.textContent = val; };
+                setEl('ticker-high', d.high.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+                setEl('ticker-low',  d.low.toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2}));
+                setEl('ticker-vol',  d.volume.toLocaleString('en-US',{maximumFractionDigits:0}));
+                setEl('ticker-time', new Date().toLocaleTimeString('en-GB'));
+            } catch(e) { console.error('Ticker error:', e); }
+        }
+
+        // ===== DUAL DATE PICKER LOGIC =====
+        function updateSliderFromDate() {
+            if (!sliderData) return;
+            const startStr = document.getElementById('exact-start-date').value;
+            if (!startStr) return;
+            const startDate = new Date(startStr + 'T00:00:00');
+            // End = start + 520 hours
+            const endDate = new Date(startDate.getTime() + 520 * 60 * 60 * 1000);
+            syncDatePickers(startDate, endDate);
+            applyDatesToSlider(startDate);
+        }
+
+        function updateSliderFromEndDate() {
+            if (!sliderData) return;
+            const endStr = document.getElementById('exact-end-date').value;
+            if (!endStr) return;
+            const endDate = new Date(endStr + 'T00:00:00');
+            const startDate = new Date(endDate.getTime() - 520 * 60 * 60 * 1000);
+            const yyyy = startDate.getFullYear();
+            const mm   = String(startDate.getMonth()+1).padStart(2,'0');
+            const dd   = String(startDate.getDate()).padStart(2,'0');
+            document.getElementById('exact-start-date').value = `${yyyy}-${mm}-${dd}`;
+            syncDatePickers(startDate, endDate);
+            applyDatesToSlider(startDate);
+        }
+
+        function syncDatePickers(startDate, endDate) {
+            const fmt = d => {
+                const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+                return `${day}/${m}/${y}`;
+            };
+            const startEl = document.getElementById('window-start');
+            const endEl   = document.getElementById('window-end');
+            if (startEl) startEl.textContent = fmt(startDate);
+            if (endEl)   endEl.textContent   = fmt(endDate);
+
+            // Set end date picker
+            const endInput = document.getElementById('exact-end-date');
+            if (endInput) {
+                const y = endDate.getFullYear(), m = String(endDate.getMonth()+1).padStart(2,'0'), d = String(endDate.getDate()).padStart(2,'0');
+                endInput.value = `${y}-${m}-${d}`;
+            }
+        }
+
+        function applyDatesToSlider(startDate) {
+            if (!sliderData) return;
+            const totalTime = sliderData.endDate.getTime() - sliderData.startDate.getTime();
+            const diff = startDate.getTime() - sliderData.startDate.getTime();
+            let pct = diff / totalTime;
+            const winPct = 520 / sliderData.totalRows;
+            if (pct < 0) pct = 0;
+            if (pct + winPct > 1) pct = 1 - winPct;
+            updateStartHandle(pct);
+        }
+
+        function jumpToLatest() {
+            if (!sliderData) { toast('warning','No Data','Load data first before jumping to latest.'); return; }
+            const endDate   = new Date(sliderData.endDate);
+            const startDate = new Date(endDate.getTime() - 520 * 60 * 60 * 1000);
+            const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            document.getElementById('exact-start-date').value = fmt(startDate);
+            syncDatePickers(startDate, endDate);
+            applyDatesToSlider(startDate);
+            toast('success','Jumped to Latest','Window is now set to the most recent 520 hours.');
+        }
+
+        // Override initializeTimeWindowSlider to also set dual pickers
+        const _origInitTW = typeof initializeTimeWindowSlider === 'function' ? initializeTimeWindowSlider : null;
+        function initializeTimeWindowSlider(dataInfo) {
+            sliderData = {
+                startDate: new Date(dataInfo.start_date),
+                endDate:   new Date(dataInfo.end_date),
+                totalRows: dataInfo.rows,
+                timeframe: dataInfo.timeframe
+            };
+            const minEl = document.getElementById('min-label');
+            const maxEl = document.getElementById('max-label');
+            if (minEl) minEl.textContent = dataInfo.start_date.split('T')[0];
+            if (maxEl) maxEl.textContent = dataInfo.end_date.split('T')[0];
+            // Default to latest window
+            jumpToLatest();
+        }
+
+        
+        // ===== PHASE 2: Technical Indicators =====
+        let currentDataFileForIndicators = null;
+        async function refreshIndicators() {
+            if (!currentDataFileForIndicators) return;
+            try {
+                const res = await axios.get(`/api/indicators?file_path=${encodeURIComponent(currentDataFileForIndicators)}`);
+                if (!res.data.success) return;
+                const ind = res.data.indicators;
+                const overall = res.data.overall;
+                
+                const setInd = (id, valId, sigId, val, sig) => {
+                    const ve = document.getElementById(valId), se = document.getElementById(sigId);
+                    if (ve) ve.textContent = val;
+                    if (se) { se.textContent = sig; se.className = `ind-badge sig-${sig}`; }
+                };
+                
+                if (ind.RSI_14)     setInd('rsi',  'ind-rsi',  'ind-rsi-sig',  ind.RSI_14.value, ind.RSI_14.signal);
+                if (ind.MACD)       setInd('macd', 'ind-macd', 'ind-macd-sig', ind.MACD.value,   ind.MACD.signal);
+                if (ind.Bollinger)  setInd('bb',   'ind-bb',   'ind-bb-sig',   ind.Bollinger.value + '%', ind.Bollinger.signal);
+                if (ind.SMA_20_50)  setInd('sma',  'ind-sma',  'ind-sma-sig',  `${ind.SMA_20_50.value_20} / ${ind.SMA_20_50.value_50}`, ind.SMA_20_50.signal);
+                
+                const oe = document.getElementById('ind-overall');
+                if (oe) { oe.textContent = overall; oe.className = `ind-badge sig-${overall}`; oe.style.fontSize='1rem'; oe.style.padding='6px 18px'; }
+                
+                const lpe = document.getElementById('ind-last-price');
+                if (lpe) lpe.textContent = `Last: $${res.data.last_price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+                
+                document.getElementById('indicator-panel').style.display = 'block';
+            } catch(e) { console.error('Indicator error:', e); }
+        }
+
+        // ===== PHASE 4: Risk Calculator =====
+        let _entryPrice = null;
+        function updateRiskCalc() {
+            const ep = _entryPrice || _lastTickerPrice;
+            if (!ep) return;
+            const sl = parseFloat(document.getElementById('stop-loss-price').value);
+            const tp = parseFloat(document.getElementById('take-profit-price').value);
+            const amt = parseFloat(document.getElementById('trade-amount')?.value) || 1000;
+            
+            const set = (id, val) => { const e = document.getElementById(id); if(e) e.textContent = val; };
+            set('rk-entry', '$' + ep.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+            set('rk-sl',  sl ? '$' + sl.toLocaleString() : '--');
+            set('rk-tp',  tp ? '$' + tp.toLocaleString() : '--');
+            
+            if (sl && tp && ep) {
+                const maxLoss = Math.abs((ep - sl) / ep) * amt;
+                const maxGain = Math.abs((tp - ep) / ep) * amt;
+                const rr = maxLoss > 0 ? (maxGain / maxLoss).toFixed(2) : '--';
+                set('rk-loss', '-$' + maxLoss.toFixed(2));
+                set('rk-gain', '+$' + maxGain.toFixed(2));
+                const rre = document.getElementById('rk-rr');
+                if (rre) {
+                    rre.textContent = rr !== '--' ? `1 : ${rr}` : '--';
+                    rre.className = 'risk-value ' + (rr !== '--' && parseFloat(rr) >= 1.5 ? 'rr-good' : 'rr-bad');
+                }
+            }
+        }
+
+        // ===== PHASE 5: Market Overview Grid =====
+        const MARKET_COINS = ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT'];
+        let _marketFetchTimer = null;
+        const _sparklineHistory = {};
+
+        async function fetchMarketOverview() {
+            for (const sym of MARKET_COINS) {
+                try {
+                    const res = await axios.get(`/api/binance/ticker?symbol=${sym}`);
+                    if (!res.data.success) continue;
+                    const d = res.data;
+                    const priceEl  = document.getElementById(`mc-price-${sym}`);
+                    const changeEl = document.getElementById(`mc-change-${sym}`);
+                    if (priceEl)  priceEl.textContent  = '$' + d.price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+                    if (changeEl) {
+                        const c = d.change_pct;
+                        changeEl.textContent = (c >= 0 ? '+' : '') + c.toFixed(2) + '%';
+                        changeEl.style.background = c >= 0 ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
+                        changeEl.style.color = c >= 0 ? '#10B981' : '#EF4444';
+                        changeEl.style.border = c >= 0 ? '1px solid rgba(16,185,129,0.3)' : '1px solid rgba(239,68,68,0.3)';
+                    }
+                    // Update sparkline history
+                    if (!_sparklineHistory[sym]) _sparklineHistory[sym] = [];
+                    _sparklineHistory[sym].push(d.price);
+                    if (_sparklineHistory[sym].length > 20) _sparklineHistory[sym].shift();
+                    drawSparkline(sym, _sparklineHistory[sym], d.change_pct >= 0);
+                } catch(e) { /* skip */ }
+            }
+        }
+
+        function drawSparkline(sym, prices, isUp) {
+            const el = document.getElementById(`mc-spark-${sym}`);
+            if (!el || prices.length < 2) return;
+            const color = isUp ? '#10B981' : '#EF4444';
+            Plotly.newPlot(el, [{
+                y: prices, type: 'scatter', mode: 'lines',
+                line: { color, width: 1.5, shape: 'spline' },
+                fill: 'tozeroy', fillcolor: isUp ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)'
+            }], {
+                paper_bgcolor:'transparent', plot_bgcolor:'transparent',
+                margin:{t:0,b:0,l:0,r:0}, xaxis:{visible:false}, yaxis:{visible:false},
+                showlegend:false
+            }, {displayModeBar:false, staticPlot:true});
+        }
+
+        function selectMarketCoin(sym) {
+            // Highlight selected
+            document.querySelectorAll('.market-card').forEach(c => c.style.borderColor = '');
+            const card = document.getElementById(`mc-${sym}`);
+            if (card) card.style.borderColor = 'rgba(59,130,246,0.6)';
+            // Switch ticker to this coin
+            const symLbl = document.getElementById('ticker-symbol-label');
+            if (symLbl) symLbl.textContent = sym.replace('USDT','/USDT');
+            // If live source, update dropdown
+            const symSel = document.getElementById('live-symbol');
+            if (symSel) symSel.value = sym;
+            fetchLiveTicker();
+        }
+
+
+        // ================================================================
+        // PHASE 6.2: Win Rate Tracker
+        // ================================================================
+        let _winRateHistory = JSON.parse(localStorage.getItem('kronos_win_history') || '[]');
+        function recordPredictionResult(predictedUp, actualUp) {
+            const correct = (predictedUp === actualUp);
+            _winRateHistory.push(correct ? 'w' : 'l');
+            if (_winRateHistory.length > 20) _winRateHistory.shift();
+            localStorage.setItem('kronos_win_history', JSON.stringify(_winRateHistory));
+            updateWinRateDisplay();
+        }
+        function updateWinRateDisplay() {
+            const wins  = _winRateHistory.filter(x => x === 'w').length;
+            const total = _winRateHistory.length;
+            const pct   = total > 0 ? Math.round((wins / total) * 100) : 0;
+            const pctEl = document.getElementById('win-rate-pct');
+            const trEl  = document.getElementById('win-rate-trades');
+            const histEl = document.getElementById('win-history');
+            if (pctEl)  { pctEl.textContent = pct + '%'; pctEl.style.color = pct >= 50 ? 'var(--neon-green)' : 'var(--neon-red)'; }
+            if (trEl)   trEl.textContent = `${wins}W / ${total - wins}L (${total} trades)`;
+            if (histEl) histEl.innerHTML = _winRateHistory.slice(-10).map(x => `<div class="win-dot ${x}"></div>`).join('');
+            const ringEl = document.getElementById('win-rate-ring-container');
+            if (ringEl && total > 0) {
+                Plotly.newPlot(ringEl, [{type:'pie',values:[pct,100-pct],hole:0.65,marker:{colors:[pct>=50?'#10B981':'#EF4444','rgba(255,255,255,0.05)']},textinfo:'none',hoverinfo:'none'}],
+                    {paper_bgcolor:'transparent',plot_bgcolor:'transparent',margin:{t:0,b:0,l:0,r:0},showlegend:false},{displayModeBar:false,staticPlot:true});
+            }
+        }
+
+        // ================================================================
+        // PHASE 7.1: Price Alert System
+        // ================================================================
+        let _alerts = JSON.parse(localStorage.getItem('kronos_alerts') || '[]');
+        function addAlert() {
+            const coin  = document.getElementById('alert-coin').value;
+            const price = parseFloat(document.getElementById('alert-price').value);
+            const dir   = document.getElementById('alert-dir').value;
+            if (!price || isNaN(price)) { toast('warning','Invalid Price','Enter a valid price.'); return; }
+            _alerts.push({ id: Date.now(), coin, price, dir, triggered: false });
+            localStorage.setItem('kronos_alerts', JSON.stringify(_alerts));
+            document.getElementById('alert-price').value = '';
+            renderAlerts();
+            toast('success','Alert Set',`${coin.replace('USDT','')} ${dir} $${price.toLocaleString()}`);
+        }
+        function removeAlert(id) {
+            _alerts = _alerts.filter(a => a.id !== id);
+            localStorage.setItem('kronos_alerts', JSON.stringify(_alerts));
+            renderAlerts();
+        }
+        function renderAlerts() {
+            const el = document.getElementById('alerts-list');
+            if (!el) return;
+            if (!_alerts.length) { el.innerHTML='<div style="font-size:0.8rem;color:var(--text-secondary);">No alerts set.</div>'; return; }
+            el.innerHTML = _alerts.map(a => `<div class="alert-item"><span class="a-coin">${a.coin.replace('USDT','')}</span><span class="a-dir">${a.dir==='above'?'&#8593;':'&#8595;'}</span><span class="a-price">$${Number(a.price).toLocaleString()}</span>${a.triggered?'<span style="color:var(--neon-orange);font-size:0.7rem;margin:0 4px;">HIT</span>':''}<span class="a-del" onclick="removeAlert(${a.id})">&#10005;</span></div>`).join('');
+        }
+        function checkAlerts(symbol, currentPrice) {
+            let changed = false;
+            _alerts.forEach(a => {
+                if (a.triggered || a.coin !== symbol) return;
+                if ((a.dir==='above'&&currentPrice>=a.price)||(a.dir==='below'&&currentPrice<=a.price)) {
+                    a.triggered = true; changed = true;
+                    toast('warning','\uD83D\uDD14 Alert Triggered!',`${a.coin.replace('USDT','')} is ${a.dir} $${a.price.toLocaleString()}`);
+                    try { const c=new AudioContext(),o=c.createOscillator(); o.connect(c.destination); o.frequency.value=880; o.start(); o.stop(c.currentTime+0.2); } catch(e){}
+                }
+            });
+            if (changed) { localStorage.setItem('kronos_alerts', JSON.stringify(_alerts)); renderAlerts(); }
+        }
+        renderAlerts();
+
+        // ================================================================
+        // PHASE 7.2: Auto-Refresh
+        // ================================================================
+        let _autoRefreshTimer = null, _autoRefreshCountdown = 0;
+        function toggleAutoRefresh() {
+            const enabled = document.getElementById('setting-auto-refresh')?.checked;
+            enabled ? startAutoRefresh() : stopAutoRefresh();
+            toast('info', enabled ? 'Auto-Refresh ON' : 'Auto-Refresh OFF', enabled ? 'Predictions will run automatically.' : 'Stopped.');
+        }
+        function startAutoRefresh() {
+            stopAutoRefresh();
+            const mins = parseInt(document.getElementById('setting-refresh-interval')?.value || '60');
+            _autoRefreshCountdown = mins * 60;
+            _autoRefreshTimer = setInterval(() => {
+                _autoRefreshCountdown--;
+                const m = Math.floor(_autoRefreshCountdown/60), s = _autoRefreshCountdown % 60;
+                const el = document.getElementById('auto-refresh-status');
+                if (el) el.textContent = `Next refresh in: ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                if (_autoRefreshCountdown <= 0) {
+                    _autoRefreshCountdown = mins * 60;
+                    const btn = document.getElementById('predict-btn');
+                    if (btn && !btn.disabled) { btn.click(); toast('info','Auto-Refresh','Running scheduled prediction...'); }
+                }
+            }, 1000);
+        }
+        function stopAutoRefresh() {
+            if (_autoRefreshTimer) { clearInterval(_autoRefreshTimer); _autoRefreshTimer = null; }
+            const el = document.getElementById('auto-refresh-status'); if (el) el.textContent = '';
+        }
+
+        // ================================================================
+        // PHASE 8: Export Tools
+        // ================================================================
+        let _lastPredictionData = null;
+        function exportCSV() {
+            if (!_lastPredictionData) { toast('warning','No Data','Run a prediction first.'); return; }
+            const rows = [['Timestamp','Value','Type']];
+            (_lastPredictionData.hist_timestamps||[]).forEach((t,i) => rows.push([t, _lastPredictionData.hist_close?.[i]||'', 'Historical']));
+            (_lastPredictionData.pred_timestamps||[]).forEach((t,i) => rows.push([t, _lastPredictionData.pred_close?.[i]||'', 'Predicted']));
+            const csv = rows.map(r=>r.join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+            const sym = (document.getElementById('live-symbol')?.value||'BTC').replace('USDT','');
+            a.download = `kronos_${sym}_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click(); toast('success','CSV Exported', a.download);
+        }
+        function exportChartPNG() {
+            const el = document.getElementById('chart');
+            if (!el||!el.data?.length) { toast('warning','No Chart','Load data first.'); return; }
+            const sym = (document.getElementById('live-symbol')?.value||'BTC').replace('USDT','');
+            Plotly.downloadImage(el,{format:'png',width:1600,height:800,filename:`kronos_chart_${sym}_${new Date().toISOString().split('T')[0]}`});
+            toast('success','Chart Saved','High-res PNG downloaded.');
+        }
+        function copyReport() {
+            const g = id => document.getElementById(id)?.textContent || '--';
+            const report = `## Kronos AI — ${g('ticker-symbol-label')} (${new Date().toLocaleDateString()})\n\n**Price:** ${g('ticker-price')}  **Signal:** ${g('ind-overall')}\n\n### Indicators\n- RSI: ${g('ind-rsi')}\n- MACD: ${g('ind-macd')}\n\n**Fear & Greed:** ${g('fg-value')}/100 (${g('fg-class')})\n\n*Kronos AI Trading Dashboard*`;
+            navigator.clipboard.writeText(report).then(() => toast('success','Report Copied','Analysis in clipboard.'));
+        }
+
+        // ================================================================
+        // PHASE 9.1: Fear & Greed Index
+        // ================================================================
+        async function fetchFearGreed() {
+            try {
+                const res = await axios.get('/api/fear-greed');
+                if (!res.data.success) return;
+                const val = res.data.value, cls = res.data.classification;
+                const color = val>=75?'#10B981':val>=50?'#F59E0B':'#EF4444';
+                const vEl=document.getElementById('fg-value'), cEl=document.getElementById('fg-class');
+                if (vEl) { vEl.textContent=val; vEl.style.color=color; }
+                if (cEl)   cEl.textContent=cls;
+                const gEl = document.getElementById('fg-gauge');
+                if (gEl) Plotly.newPlot(gEl,[{type:'pie',values:[val,100-val],hole:0.65,marker:{colors:[color,'rgba(255,255,255,0.05)']},textinfo:'none',hoverinfo:'none'}],
+                    {paper_bgcolor:'transparent',plot_bgcolor:'transparent',margin:{t:0,b:0,l:0,r:0},showlegend:false},{displayModeBar:false,staticPlot:true});
+            } catch(e){ console.error('F&G error:',e); }
+        }
+
+        // ================================================================
+        // PHASE 9.2: Crypto News Feed
+        // ================================================================
+        let _allNews = [], _newsFilter = 'all';
+        async function fetchNews() {
+            const el = document.getElementById('news-list');
+            try {
+                const res = await axios.get('/api/news');
+                if (!res.data.success) { if(el) el.innerHTML='<div style="color:var(--text-secondary);font-size:0.85rem;">News unavailable.</div>'; return; }
+                _allNews = res.data.news; renderNews();
+            } catch(e) { if(el) el.innerHTML='<div style="color:var(--text-secondary);font-size:0.85rem;">News unavailable.</div>'; }
+        }
+        function filterNews(f) {
+            _newsFilter = f;
+            renderNews();
+        }
+        function renderNews() {
+            const el = document.getElementById('news-list'); if (!el) return;
+            const filtered = _newsFilter==='all' ? _allNews : _allNews.filter(n=>n.sentiment===_newsFilter);
+            if (!filtered.length) { el.innerHTML='<div style="color:var(--text-secondary);font-size:0.85rem;">No matching news.</div>'; return; }
+            el.innerHTML = filtered.map(n=>`<div class="news-item" onclick="window.open('${n.link}','_blank')"><div class="news-sent ${n.sentiment}"></div><div><div class="news-title">${n.title.replace(/</g,'&lt;')}</div><div class="news-pub">${n.pub?new Date(n.pub).toLocaleDateString():''}</div></div></div>`).join('');
+        }
+
+        // ================================================================
+        // PHASE 6.3: Candlestick Pattern Detection
+        // ================================================================
+        async function fetchPatterns(filePath) {
+            try {
+                const res = await axios.get(`/api/patterns?file_path=${encodeURIComponent(filePath)}`);
+                if (!res.data.success || !res.data.patterns?.length) return;
+                displayPatterns(res.data.patterns);
+            } catch(e) { console.error('Pattern error:',e); }
+        }
+        function displayPatterns(patterns) {
+            let pEl = document.getElementById('patterns-summary');
+            if (!pEl) {
+                pEl = document.createElement('div');
+                pEl.id = 'patterns-summary';
+                pEl.style.cssText = 'margin-top:15px;padding:14px;background:rgba(0,0,0,0.2);border:1px solid var(--border-color);border-radius:10px;';
+                const chartDiv = document.getElementById('chart');
+                if (chartDiv?.parentNode) chartDiv.parentNode.insertBefore(pEl, chartDiv.nextSibling);
+            }
+            pEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><h4 style="margin:0;font-size:0.9rem;">&#x1F56F;&#xFE0F; Detected Patterns (last 50 candles)</h4><span style="font-size:0.75rem;color:var(--text-secondary);">${patterns.length} found</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;">${patterns.slice(-8).map(p=>`<div style="padding:5px 10px;border-radius:20px;font-size:0.75rem;font-weight:600;border:1px solid;${p.bullish===true?'background:rgba(16,185,129,0.1);color:#10B981;border-color:rgba(16,185,129,0.3);':p.bullish===false?'background:rgba(239,68,68,0.1);color:#EF4444;border-color:rgba(239,68,68,0.3);':'background:rgba(148,163,184,0.1);color:#94A3B8;border-color:rgba(148,163,184,0.2);'}" title="${p.description}">${p.pattern}</div>`).join('')}</div>`;
+        }
+
+        // ================================================================
+        // PHASE 10.1: Settings Panel
+        // ================================================================
+        function openSettings()  { document.getElementById('settings-drawer')?.classList.add('open'); const o=document.getElementById('settings-overlay'); if(o) o.style.display='block'; }
+        function closeSettings() { document.getElementById('settings-drawer')?.classList.remove('open'); const o=document.getElementById('settings-overlay'); if(o) o.style.display='none'; }
+        function saveSettings() {
+            const s = { predLen:document.getElementById('setting-pred-len')?.value, sampleCount:document.getElementById('setting-sample-count')?.value, autoRefresh:document.getElementById('setting-auto-refresh')?.checked, interval:document.getElementById('setting-refresh-interval')?.value };
+            localStorage.setItem('kronos_settings', JSON.stringify(s));
+            const pl = document.getElementById('pred-len'); if(pl&&s.predLen) pl.value = s.predLen;
+        }
+        function loadSettings() {
+            const s = JSON.parse(localStorage.getItem('kronos_settings')||'{}');
+            if(s.predLen)     { const el=document.getElementById('setting-pred-len');         if(el) el.value=s.predLen; }
+            if(s.sampleCount) { const el=document.getElementById('setting-sample-count');     if(el) el.value=s.sampleCount; }
+            if(s.interval)    { const el=document.getElementById('setting-refresh-interval'); if(el) el.value=s.interval; }
+            if(s.autoRefresh) { const el=document.getElementById('setting-auto-refresh');     if(el&&s.autoRefresh===true) { el.checked=true; startAutoRefresh(); } }
+            const pl = document.getElementById('pred-len'); if(pl&&s.predLen) pl.value=s.predLen;
+        }
+
+        // ================================================================
+        // PHASE 10.3: Keyboard Shortcuts
+        // ================================================================
+        document.addEventListener('keydown', (e) => {
+            if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
+            switch(e.key.toLowerCase()) {
+                case 'p': document.getElementById('predict-btn')?.click(); break;
+                case 'j': if(typeof jumpToLatest==='function') jumpToLatest(); break;
+                case 'r': if(typeof refreshIndicators==='function') refreshIndicators(); break;
+                case 'e': exportCSV(); break;
+                case 's': openSettings(); break;
+                case '?': { const m=document.getElementById('shortcuts-modal'); if(m) m.style.display=m.style.display==='flex'?'none':'flex'; break; }
+            }
+        });
+
+        // Wire alert checking into ticker updates
+        const _origFLT2 = fetchLiveTicker;
+        async function fetchLiveTicker() {
+            await _origFLT2.apply(this, arguments);
+            if (_lastTickerPrice) {
+                const symEl = document.getElementById('ticker-symbol-label');
+                const rawSym = symEl ? symEl.textContent.replace('/','').replace(/ /g,'') : 'BTCUSDT';
+                const sym = rawSym.endsWith('USDT') ? rawSym : rawSym + 'USDT';
+                checkAlerts(sym, _lastTickerPrice);
+            }
+        }
+
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        // Initialize application
+        async function initializeApp() {
+            console.log('🚀 Initializing Kronos Web UI...');
+            
+            // Phase 1: Start live clock and ticker immediately
+            startLiveClock();
+            fetchLiveTicker();
+            setInterval(fetchLiveTicker, 10000);
+            
+            // Phase 5: Start market overview grid
+            fetchMarketOverview();
+            setInterval(fetchMarketOverview, 30000);
+            
+            // Load available models
+            await loadAvailableModels();
+            
+            // Load data file list
+            await loadDataFiles();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Initialize time slider
+            initializeTimeSlider();
+            
+            // Check Binance config
+            checkBinanceConfig();
+
+            // Phase 9: Intelligence
+            fetchFearGreed();
+            fetchNews();
+            setInterval(fetchFearGreed, 3600000); // hourly
+            setInterval(fetchNews, 300000); // every 5 min
+
+            // Phase 10.1: Load saved settings
+            loadSettings();
+            
+            console.log('✅ Application initialization completed');
+        }
+
+        // Load available models
+        async function loadAvailableModels() {
+            try {
+                const response = await axios.get('/api/available-models');
+                if (response.data.model_available) {
+                    availableModels = response.data.models;
+                    populateModelSelect();
+                    console.log('✅ Available models loaded successfully:', availableModels);
+                } else {
+                    console.warn('⚠️ Kronos model library not available');
+                    showStatus('warning', 'Kronos model library not available, will use simulated prediction');
+                }
+            } catch (error) {
+                console.error('❌ Failed to load available models:', error);
+                showStatus('error', 'Failed to load available models');
+            }
+        }
+
+        // Populate model selection dropdown
+        function populateModelSelect() {
+            const modelSelect = document.getElementById('model-select');
+            modelSelect.innerHTML = '<option value="">Please select model</option>';
+            
+            Object.entries(availableModels).forEach(([key, model]) => {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = `${model.name} (${model.params}) - ${model.description}`;
+                modelSelect.appendChild(option);
+            });
+        }
+
+        // Load model
+        async function loadModel() {
+            const modelKey = document.getElementById('model-select').value;
+            const device = document.getElementById('device-select').value;
+            
+            if (!modelKey) {
+                showStatus('error', 'Please select a model to load');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                document.getElementById('load-model-btn').disabled = true;
+                
+                const response = await axios.post('/api/load-model', {
+                    model_key: modelKey,
+                    device: device
+                });
+                
+                if (response.data.success) {
+                    // Show export bar (Phase 8)
+                    const eb = document.getElementById('export-bar');
+                    if (eb) eb.style.display = 'flex';
+                    // Store prediction data for export
+                    _lastPredictionData = response.data;
+                    modelLoaded = true;
+                    showStatus('success', response.data.message);
+                    updateModelStatus();
+                    document.getElementById('predict-btn').disabled = false;
+                    console.log('✅ Model loaded successfully:', response.data.model_info);
+                } else {
+                    showStatus('error', response.data.error);
+                }
+            } catch (error) {
+                console.error('❌ Model loading failed:', error);
+                showStatus('error', `Model loading failed: ${error.response?.data?.error || error.message}`);
+            } finally {
+                showLoading(false);
+                document.getElementById('load-model-btn').disabled = false;
+            }
+        }
+
+        // Update model status
+        async function updateModelStatus() {
+            try {
+                const response = await axios.get('/api/model-status');
+                const status = response.data;
+                
+                if (status.loaded) {
+                    showStatus('success', `Model loaded: ${status.current_model.name} on ${status.current_model.device}`);
+                } else if (status.available) {
+                    showStatus('info', 'Model available but not loaded');
+                } else {
+                    showStatus('warning', 'Model library not available');
+                }
+            } catch (error) {
+                console.error('❌ Failed to get model status:', error);
+            }
+        }
+
+        // Load data file list
+        async function loadDataFiles() {
+            try {
+                const response = await axios.get('/api/data-files');
+                const dataFiles = response.data;
+                
+                const dataFileSelect = document.getElementById('data-file-select');
+                dataFileSelect.innerHTML = '<option value="">Please select data file</option>';
+                
+                dataFiles.forEach(file => {
+                    const option = document.createElement('option');
+                    option.value = file.path;
+                    option.textContent = `${file.name} (${file.size})`;
+                    dataFileSelect.appendChild(option);
+                });
+                
+                console.log('✅ Data file list loaded successfully:', dataFiles);
+            } catch (error) {
+                console.error('❌ Failed to load data file list:', error);
+                showStatus('error', 'Failed to load data file list');
+            }
+        }
+// fetchLiveTicker now defined above with animations
+
+
+        // Load data file
+        async function loadData() {
+            const filePath = document.getElementById('data-file-select').value;
+            
+            if (!filePath) {
+                showStatus('error', 'Please select a data file to load');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                document.getElementById('load-data-btn').disabled = true;
+                
+                const response = await axios.post('/api/load-data', {
+                    file_path: filePath
+                });
+                
+                if (response.data.success) {
+                    currentDataFile = filePath;
+                    currentDataInfo = response.data.data_info;
+                    showDataInfo(response.data.data_info);
+                    showStatus('success', response.data.message);
+                    
+                    // Update prediction button status
+                    if (modelLoaded) {
+                        document.getElementById('predict-btn').disabled = false;
+                    }
+                    
+                    console.log('✅ Data loaded successfully:', response.data.data_info);
+                } else {
+                    showStatus('error', response.data.error);
+                }
+            } catch (error) {
+                console.error('❌ Data loading failed:', error);
+                showStatus('error', `Data loading failed: ${error.response?.data?.error || error.message}`);
+            } finally {
+                showLoading(false);
+                document.getElementById('load-data-btn').disabled = false;
+            }
+        }
+
+        // Display data information
+        function showDataInfo(dataInfo) {
+            document.getElementById('data-info').style.display = 'block';
+            document.getElementById('data-rows').textContent = dataInfo.rows;
+            document.getElementById('data-cols').textContent = dataInfo.columns.length;
+            document.getElementById('data-time-range').textContent = `${dataInfo.start_date} to ${dataInfo.end_date}`;
+            document.getElementById('data-price-range').textContent = `${dataInfo.price_range.min.toFixed(4)} - ${dataInfo.price_range.max.toFixed(4)}`;
+            document.getElementById('data-timeframe').textContent = dataInfo.timeframe;
+            document.getElementById('data-prediction-cols').textContent = dataInfo.prediction_columns.join(', ');
+            
+            // Initialize time window slider
+            initializeTimeWindowSlider(dataInfo);
+        }
+
+                    // Time window slider related variables
+        let sliderData = null;
+        let isDragging = false;
+        let currentHandle = null;
+
+        // Initialize time window slider
+        function initializeTimeSlider() {
+            // Set up slider event listeners
+            setupSliderEventListeners();
+        }
+
+        // Set up slider event listeners
+        function setupSliderEventListeners() {
+            const startHandle = document.getElementById('start-handle');
+            const endHandle = document.getElementById('end-handle');
+            const track = document.querySelector('.slider-track');
+            
+            // Start dragging
+            startHandle.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                currentHandle = 'start';
+                e.preventDefault();
+            });
+            
+            endHandle.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                currentHandle = 'end';
+                e.preventDefault();
+            });
+            
+            // Dragging
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                
+                const rect = track.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const percentage = Math.max(0, Math.min(1, x / rect.width));
+                
+                if (currentHandle === 'start') {
+                    updateStartHandle(percentage);
+                } else if (currentHandle === 'end') {
+                    updateEndHandle(percentage);
+                }
+                
+                updateSliderFromHandles();
+            });
+            
+            // End dragging
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+                currentHandle = null;
+            });
+            
+            // Click track to set position directly
+            track.addEventListener('click', (e) => {
+                const rect = track.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const percentage = Math.max(0, Math.min(1, x / rect.width));
+                
+                // Determine which handle is closer to the click position
+                const startHandle = document.getElementById('start-handle');
+                const endHandle = document.getElementById('end-handle');
+                const startRect = startHandle.getBoundingClientRect();
+                const endRect = endHandle.getBoundingClientRect();
+                
+                if (Math.abs(x - (startRect.left - rect.left)) < Math.abs(x - (endRect.left - rect.left))) {
+                    updateStartHandle(percentage);
+                } else {
+                    updateEndHandle(percentage);
+                }
+                
+                updateSliderFromHandles();
+            });
+        }
+
+        // Update start handle position
+        function updateStartHandle(percentage) {
+            const startHandle = document.getElementById('start-handle');
+            const selection = document.getElementById('slider-selection');
+            
+            // Fixed window size of 520 data points
+            const windowSize = 520;
+            const totalRows = sliderData ? sliderData.totalRows : 1000;
+            const windowPercentage = windowSize / totalRows;
+            
+            // Ensure start handle doesn't cause window to exceed data range
+            if (percentage + windowPercentage > 1) {
+                percentage = 1 - windowPercentage;
+            }
+            
+            startHandle.style.left = (percentage * 100) + '%';
+            selection.style.left = (percentage * 100) + '%';
+            selection.style.width = (windowPercentage * 100) + '%';
+            
+            // Automatically adjust end handle position to maintain fixed window size
+            const endHandle = document.getElementById('end-handle');
+            endHandle.style.left = ((percentage + windowPercentage) * 100) + '%';
+        }
+
+        // Update end handle position
+        function updateEndHandle(percentage) {
+            const endHandle = document.getElementById('end-handle');
+            const selection = document.getElementById('slider-selection');
+            
+            // Fixed window size of 520 data points
+            const windowSize = 520;
+            const totalRows = sliderData ? sliderData.totalRows : 1000;
+            const windowPercentage = windowSize / totalRows;
+            
+            // Ensure end handle doesn't cause window to exceed data range
+            if (percentage - windowPercentage < 0) {
+                percentage = windowPercentage;
+            }
+            
+            endHandle.style.left = (percentage * 100) + '%';
+            selection.style.left = ((percentage - windowPercentage) * 100) + '%';
+            selection.style.width = (windowPercentage * 100) + '%';
+            
+            // Automatically adjust start handle position to maintain fixed window size
+            const startHandle = document.getElementById('start-handle');
+            startHandle.style.left = ((percentage - windowPercentage) * 100) + '%';
+        }
+
+        // Update slider display based on handle positions
+        function updateSliderFromHandles() {
+            const startHandle = document.getElementById('start-handle');
+            const endHandle = document.getElementById('end-handle');
+            
+            const startPercentage = parseFloat(startHandle.style.left) / 100;
+            const endPercentage = parseFloat(endHandle.style.left) / 100;
+            
+            if (!sliderData) return;
+            
+            // Calculate selected time range
+            const totalTime = sliderData.endDate.getTime() - sliderData.startDate.getTime();
+            const startTime = sliderData.startDate.getTime() + (totalTime * startPercentage);
+            const endTime = sliderData.startDate.getTime() + (totalTime * endPercentage);
+            
+            const startDate = new Date(startTime);
+            const endDate = new Date(endTime);
+            
+            // Update display information
+            document.getElementById('window-start').textContent = startDate.toLocaleDateString();
+            document.getElementById('window-end').textContent = endDate.toLocaleDateString();
+            
+            // Sync Date picker
+            const dateInput = document.getElementById('exact-start-date');
+            if (dateInput && document.activeElement !== dateInput) {
+                const yyyy = startDate.getFullYear();
+                const mm = String(startDate.getMonth() + 1).padStart(2, '0');
+                const dd = String(startDate.getDate()).padStart(2, '0');
+                dateInput.value = `${yyyy}-${mm}-${dd}`;
+            }
+            
+            // Display fixed window size
+            document.getElementById('window-size').textContent = `Window Size: 400 + 120 = 520 data points (fixed)`;
+            
+            // Input field values remain fixed
+            document.getElementById('lookback').value = 400;
+            document.getElementById('pred-len').value = 120;
+        }
+
+        // Update slider based on input fields
+        function updateSliderFromInputs() {
+            if (!sliderData) return;
+            
+            // Fixed window size: 400 + 120 = 520 data points
+            const lookback = 400;
+            const predLen = 120;
+            const windowSize = lookback + predLen; // Fixed at 520
+            
+            // Calculate slider position
+            const totalRows = sliderData.totalRows;
+            
+            if (windowSize > totalRows) {
+                // If window size exceeds total data amount, show error
+                showStatus('error', `Insufficient data, need at least ${windowSize} data points, currently only ${totalRows} available`);
+                return;
+            }
+            
+            // Calculate slider position (default select first half of data)
+            const startPercentage = 0.1; // Start from 10%
+            const endPercentage = startPercentage + (windowSize / totalRows);
+            
+            // Update handle positions
+            updateStartHandle(startPercentage);
+            updateEndHandle(endPercentage);
+            
+            // Update display information
+            updateSliderFromHandles();
+        }
+
+        // Initialize time window slider
+        function initializeTimeWindowSlider(dataInfo) {
+            sliderData = {
+                startDate: new Date(dataInfo.start_date),
+                endDate: new Date(dataInfo.end_date),
+                totalRows: dataInfo.rows,
+                timeframe: dataInfo.timeframe
+            };
+            
+            // Set slider labels
+            document.getElementById('min-label').textContent = dataInfo.start_date.split('T')[0];
+            document.getElementById('max-label').textContent = dataInfo.end_date.split('T')[0];
+            
+            // Initialize slider position
+            updateSliderFromInputs();
+        }
+
+        // Toggle time window based on prediction mode
+        function toggleTimeWindow(mode) {
+            const container = document.getElementById('time-window-container');
+            if (mode === 'future') {
+                container.style.opacity = '0.5';
+                container.style.pointerEvents = 'none';
+                showStatus('info', 'Time window locked to end of data for True Future Forecast');
+            } else {
+                container.style.opacity = '1';
+                container.style.pointerEvents = 'auto';
+            }
+        }
+
+        // Start prediction
+        async function startPrediction() {
+            if (!currentDataFile) {
+                showStatus('error', 'Please load data file first');
+                return;
+            }
+            
+            if (!modelLoaded) {
+                showStatus('error', 'Please load model first');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                document.getElementById('predict-btn').disabled = true;
+                
+                const lookback = parseInt(document.getElementById('lookback').value);
+                const predLen = parseInt(document.getElementById('pred-len').value);
+                const predictionMode = document.querySelector('input[name="prediction-mode"]:checked').value;
+                
+                // Get selected time range from time window slider
+                const startHandle = document.getElementById('start-handle');
+                const startPercentage = parseFloat(startHandle.style.left) / 100;
+                
+                if (!sliderData) {
+                    showStatus('error', 'Time window slider not initialized');
+                    return;
+                }
+                
+                // Calculate selected time range
+                const totalTime = sliderData.endDate.getTime() - sliderData.startDate.getTime();
+                const startTime = sliderData.startDate.getTime() + (totalTime * startPercentage);
+                const startDate = new Date(startTime);
+                
+                // Get prediction quality parameters
+                const temperature = parseFloat(document.getElementById('temperature').value);
+                const topP = parseFloat(document.getElementById('top-p').value);
+                const sampleCount = parseInt(document.getElementById('sample-count').value);
+                
+                let predictionParams = {
+                    file_path: currentDataFile,
+                    lookback: lookback,
+                    pred_len: predLen,
+                    start_date: startDate.toISOString().slice(0, 16), // Format as YYYY-MM-DDTHH:MM
+                    temperature: temperature,
+                    top_p: topP,
+                    sample_count: sampleCount,
+                    prediction_mode: predictionMode
+                };
+                
+                console.log('🚀 Starting prediction, parameters:', predictionParams);
+                
+                const response = await axios.post('/api/predict', predictionParams);
+                
+                if (response.data.success) {
+                    // Display prediction results
+                    displayPredictionResult(response.data);
+                    showStatus('success', response.data.message);
+                } else {
+                    showStatus('error', response.data.error);
+                }
+            } catch (error) {
+                console.error('❌ Prediction failed:', error);
+                showStatus('error', `Prediction failed: ${error.response?.data?.error || error.message}`);
+            } finally {
+                showLoading(false);
+                document.getElementById('predict-btn').disabled = false;
+            }
+        }
+
+        // Display prediction results
+        function displayPredictionResult(result) {
+            // Display chart
+            const chartData = JSON.parse(result.chart);
+            Plotly.newPlot('chart', chartData.data, chartData.layout);
+            
+            // Binance Trading Section
+            document.getElementById('trading-section').style.display = 'block';
+            if (result.prediction_results && result.prediction_results.length > 0) {
+                const firstPrice = result.prediction_results[0].close;
+                const lastPrice = result.prediction_results[result.prediction_results.length - 1].close;
+                const change = ((lastPrice - firstPrice) / firstPrice * 100).toFixed(2);
+                let recommendation = 'HOLD';
+                let action = 'BUY';
+                if (change > 1.0) {
+                    recommendation = 'Strong BUY';
+                    action = 'BUY';
+                } else if (change < -1.0) {
+                    recommendation = 'Strong SELL';
+                    action = 'SELL';
+                }
+                document.getElementById('trade-analysis-text').innerHTML = `Predicted change over window: <strong style="color: ${change >= 0 ? 'green' : 'red'};">${change >= 0 ? '+' : ''}${change}%</strong>. Recommendation: <strong>${recommendation}</strong>`;
+                document.getElementById('trade-action').value = action;
+                updateTradeHelper();
+            }
+            
+            // Display comparison analysis (if actual data exists)
+            if (result.has_comparison) {
+                displayComparisonAnalysis(result);
+            } else {
+                document.getElementById('comparison-section').style.display = 'none';
+            }
+        }
+
+        // Display comparison analysis
+        function displayComparisonAnalysis(result) {
+            document.getElementById('comparison-section').style.display = 'block';
+            
+            // Update comparison information
+            document.getElementById('prediction-type').textContent = result.prediction_type;
+            document.getElementById('comparison-data').textContent = `${result.actual_data.length} actual data points`;
+            
+            // Calculate error statistics
+            const errorStats = getPredictionQuality(result.prediction_results, result.actual_data);
+            
+            // Calculate Simulated PnL
+            if (result.prediction_results.length > 0 && result.actual_data.length > 0) {
+                const firstPred = result.prediction_results[0].close;
+                const lastPred = result.prediction_results[result.prediction_results.length - 1].close;
+                const predChange = (lastPred - firstPred) / firstPred;
+                
+                const firstActual = result.actual_data[0].close;
+                const lastActual = result.actual_data[result.actual_data.length - 1].close;
+                const actualChange = (lastActual - firstActual) / firstActual;
+                
+                let recommendation = 'HOLD';
+                let pnl = 0;
+                let investment = 10000; // Simulate with $10k
+                
+                if (predChange > 0.01) {
+                    recommendation = 'BUY';
+                    pnl = investment * actualChange; // You bought, so you experience actual change
+                } else if (predChange < -0.01) {
+                    recommendation = 'SELL (Short)';
+                    pnl = investment * (-actualChange); // You sold, so you profit if market went down
+                }
+                
+                document.getElementById('pnl-recommendation').textContent = recommendation;
+                document.getElementById('pnl-actual-move').textContent = (actualChange > 0 ? '+' : '') + (actualChange * 100).toFixed(2) + '%';
+                
+                const pnlElement = document.getElementById('pnl-result-value');
+                const pnlBox = document.getElementById('pnl-result-box');
+                
+                if (recommendation === 'HOLD') {
+                    pnlElement.textContent = '$0.00';
+                    pnlElement.style.color = '#718096';
+                    pnlBox.style.borderColor = '#cbd5e0';
+                } else {
+                    pnlElement.textContent = (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(2);
+                    pnlElement.style.color = pnl >= 0 ? 'var(--neon-green)' : 'var(--neon-red)';
+                    pnlBox.style.borderColor = pnl >= 0 ? '#68d391' : '#fc8181';
+                }
+                
+                logTradeToHistory(recommendation, actualChange, pnl);
+            }
+
+            
+            // Display error statistics
+            document.getElementById('mae').textContent = errorStats.mae.toFixed(4);
+            document.getElementById('rmse').textContent = errorStats.rmse.toFixed(4);
+            document.getElementById('mape').textContent = errorStats.mape.toFixed(2);
+            
+            // Fill comparison table
+            fillComparisonTable(result.prediction_results, result.actual_data);
+        }
+
+        // Calculate prediction quality metrics
+        function getPredictionQuality(predictions, actuals) {
+            if (!predictions || !actuals || predictions.length === 0 || actuals.length === 0) {
+                return { mae: 0, rmse: 0, mape: 0 };
+            }
+            
+            const minLen = Math.min(predictions.length, actuals.length);
+            let mae = 0, rmse = 0, mape = 0;
+            
+            for (let i = 0; i < minLen; i++) {
+                const pred = predictions[i];
+                const act = actuals[i];
+                
+                // Use closing price to calculate errors
+                const error = Math.abs(pred.close - act.close);
+                const percentError = (error / act.close) * 100;
+                
+                mae += error;
+                rmse += error * error;
+                mape += percentError;
+            }
+            
+            mae /= minLen;
+            rmse = Math.sqrt(rmse / minLen);
+            mape /= minLen;
+            
+            return { mae, rmse, mape };
+        }
+
+                    // Fill comparison table
+        function fillComparisonTable(predictions, actuals) {
+            const tbody = document.getElementById('comparison-tbody');
+            tbody.innerHTML = '';
+            
+            const minLen = Math.min(predictions.length, actuals.length);
+            
+            for (let i = 0; i < minLen; i++) {
+                const pred = predictions[i];
+                const act = actuals[i];
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${new Date(pred.timestamp).toLocaleString()}</td>
+                    <td>${act.open.toFixed(4)}</td>
+                    <td>${pred.open.toFixed(4)}</td>
+                    <td>${act.high.toFixed(4)}</td>
+                    <td>${pred.high.toFixed(4)}</td>
+                    <td>${act.low.toFixed(4)}</td>
+                    <td>${pred.low.toFixed(4)}</td>
+                    <td>${act.close.toFixed(4)}</td>
+                    <td>${pred.close.toFixed(4)}</td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        // Fetch online data via Yahoo Finance
+        async function fetchOnlineData() {
+            const ticker = document.getElementById('fetch-ticker').value;
+            const interval = document.getElementById('fetch-interval').value;
+            
+            if (!ticker) {
+                showStatus('error', 'Please enter a ticker symbol');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                document.getElementById('fetch-data-btn').disabled = true;
+                
+                const response = await axios.post('/api/fetch-data', {
+                    ticker: ticker,
+                    interval: interval
+                });
+                
+                if (response.data.success) {
+                    showStatus('success', response.data.message);
+                    await loadDataFiles(); // Refresh the data files list
+                    
+                    // Auto-select the newly downloaded file
+                    const dataFileSelect = document.getElementById('data-file-select');
+                    for(let i = 0; i < dataFileSelect.options.length; i++) {
+                        if(dataFileSelect.options[i].text.includes(response.data.file_name)) {
+                            dataFileSelect.selectedIndex = i;
+                            break;
+                        }
+                    }
+                } else {
+                    showStatus('error', response.data.error);
+                }
+            } catch (error) {
+                console.error('❌ Data fetch failed:', error);
+                showStatus('error', `Data fetch failed: ${error.response?.data?.error || error.message}`);
+            } finally {
+                showLoading(false);
+                document.getElementById('fetch-data-btn').disabled = false;
+            }
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Fetch online data button
+            document.getElementById('fetch-data-btn').addEventListener('click', fetchOnlineData);
+
+            // Load model button
+            document.getElementById('load-model-btn').addEventListener('click', loadModel);
+            
+            // Load data button
+            document.getElementById('load-data-btn').addEventListener('click', loadData);
+            
+            // Prediction button
+            document.getElementById('predict-btn').addEventListener('click', startPrediction);
+            
+            // Prediction quality parameter sliders
+            document.getElementById('temperature').addEventListener('input', function() {
+                document.getElementById('temperature-value').textContent = this.value;
+            });
+            
+            document.getElementById('top-p').addEventListener('input', function() {
+                document.getElementById('top-p-value').textContent = this.value;
+            });
+            
+            // Update slider when lookback window size changes
+            document.getElementById('lookback').addEventListener('input', updateSliderFromInputs);
+            document.getElementById('pred-len').addEventListener('input', updateSliderFromInputs);
+            
+            // Binance buttons
+            document.getElementById('save-binance-btn').addEventListener('click', saveBinanceConfig);
+            document.getElementById('execute-trade-btn').addEventListener('click', executeTrade);
+            document.getElementById('trade-action').addEventListener('change', updateTradeHelper);
+        }
+
+        // Display status information
+        function showStatus(type, message) {
+            const statusDiv = document.getElementById('model-status');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+            
+            // Auto-hide
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Show/hide loading status
+        function showLoading(show) {
+            const loadingDiv = document.getElementById('loading');
+            if (show) {
+                loadingDiv.classList.add('show');
+            } else {
+                loadingDiv.classList.remove('show');
+            }
+        }
+
+        // Binance Logic
+        async function checkBinanceConfig() {
+            try {
+                const res = await axios.get('/api/binance/config');
+                const badge = document.getElementById('binance-status-badge');
+                if (res.data.configured) {
+                    badge.textContent = 'Configured ✓';
+                    badge.style.background = '#c6f6d5';
+                    badge.style.color = '#22543d';
+                    fetchBinanceBalance();
+                }
+            } catch(e) {}
+        }
+
+        async function saveBinanceConfig() {
+            const apiKey = document.getElementById('binance-key').value;
+            const apiSecret = document.getElementById('binance-secret').value;
+            if (!apiKey || !apiSecret) {
+                alert('Please enter both keys');
+                return;
+            }
+            try {
+                const res = await axios.post('/api/binance/config', {api_key: apiKey, api_secret: apiSecret});
+                alert(res.data.message);
+                checkBinanceConfig();
+            fetchLiveTicker();
+            setInterval(fetchLiveTicker, 10000); // Update every 10s
+            } catch (e) {
+                alert('Error: ' + (e.response?.data?.error || e.message));
+            }
+        }
+
+        async function fetchBinanceBalance() {
+            try {
+                const res = await axios.get('/api/binance/balance');
+                if (res.data.success) {
+                    document.getElementById('usdt-balance').textContent = res.data.balances.USDT.toFixed(2);
+                    document.getElementById('btc-balance').textContent = res.data.balances.BTC.toFixed(5);
+                }
+            } catch(e) {
+                console.error("Balance fetch failed", e);
+            }
+        }
+
+        function updateTradeHelper() {
+            const action = document.getElementById('trade-action').value;
+            const helper = document.getElementById('trade-amount-helper');
+            if (action === 'BUY') {
+                helper.textContent = 'Enter the amount of USDT you want to spend.';
+            } else {
+                helper.textContent = 'Enter the amount of BTC you want to sell.';
+            }
+        }
+
+        async function executeTrade() {
+            const action = document.getElementById('trade-action').value;
+            const amount = parseFloat(document.getElementById('trade-amount').value);
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+            if (!confirm(`Are you sure you want to ${action} ${amount} on Binance?`)) return;
+            
+            const payload = { action: action, symbol: 'BTCUSDT' };
+            if (action === 'BUY') {
+                payload.quoteOrderQty = amount;
+            } else {
+                payload.quantity = amount;
+            }
+            
+            try {
+                const res = await axios.post('/api/binance/trade', payload);
+                alert(res.data.message);
+                fetchBinanceBalance();
+            } catch (e) {
+                alert('Trade Failed: ' + (e.response?.data?.error || e.message));
+            }
+        }
+
+    </script>
+
+    <!-- Phase 10.1: Settings FAB Button -->
+    <button id="settings-toggle-btn" class="settings-btn" onclick="openSettings()" title="Settings (S)">&#9881;</button>
+
+    <div class="settings-overlay" id="settings-overlay" onclick="closeSettings()"></div>
+    <div class="settings-drawer" id="settings-drawer">
+        <div class="settings-header">
+            <h3 style="margin:0;">&#9881; Dashboard Settings</h3>
+            <span class="settings-close" onclick="closeSettings()">&#10005;</span>
+        </div>
+        <div class="settings-section">
+            <h4>Prediction Defaults</h4>
+            <div class="settings-row">
+                <span>Prediction Length</span>
+                <select id="setting-pred-len" style="width:110px;padding:6px;background:#0B0E14;border:1px solid var(--border-color);border-radius:6px;color:var(--text-primary);font-size:0.85rem;" onchange="saveSettings()">
+                    <option value="120">120 hrs (5d)</option>
+                    <option value="240">240 hrs (10d)</option>
+                    <option value="336">336 hrs (14d)</option>
+                </select>
+            </div>
+            <div class="settings-row">
+                <span>Sample Count</span>
+                <select id="setting-sample-count" style="width:110px;padding:6px;background:#0B0E14;border:1px solid var(--border-color);border-radius:6px;color:var(--text-primary);font-size:0.85rem;" onchange="saveSettings()">
+                    <option value="1">1 - Fast</option>
+                    <option value="3">3 - Balanced</option>
+                    <option value="5">5 - Thorough</option>
+                </select>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4>Auto-Refresh</h4>
+            <div class="settings-row">
+                <span>Enable</span>
+                <label class="toggle-switch"><input type="checkbox" id="setting-auto-refresh" onchange="toggleAutoRefresh()"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="settings-row">
+                <span>Interval</span>
+                <select id="setting-refresh-interval" style="width:110px;padding:6px;background:#0B0E14;border:1px solid var(--border-color);border-radius:6px;color:var(--text-primary);font-size:0.85rem;" onchange="saveSettings()">
+                    <option value="30">30 min</option>
+                    <option value="60" selected>60 min</option>
+                    <option value="120">120 min</option>
+                </select>
+            </div>
+            <div id="auto-refresh-status" style="font-size:0.8rem;color:var(--text-secondary);margin-top:8px;"></div>
+        </div>
+        <button class="btn btn-primary" onclick="closeSettings()" style="margin-top:10px;">Close</button>
+    </div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div id="shortcuts-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:1000;justify-content:center;align-items:center;">
+        <div style="background:var(--surface-color);border:1px solid var(--border-color);border-radius:16px;padding:30px;width:360px;">
+            <h3 style="margin:0 0 18px 0;">&#9000; Keyboard Shortcuts</h3>
+            <table style="width:100%;font-size:0.9rem;border-collapse:collapse;">
+                <tr style="border-bottom:1px solid var(--border-color);"><td style="padding:8px 0;color:var(--neon-blue);font-weight:700;width:30px;">P</td><td style="padding:8px 0;">Run Prediction</td></tr>
+                <tr style="border-bottom:1px solid var(--border-color);"><td style="padding:8px 0;color:var(--neon-blue);font-weight:700;">J</td><td style="padding:8px 0;">Jump to Latest</td></tr>
+                <tr style="border-bottom:1px solid var(--border-color);"><td style="padding:8px 0;color:var(--neon-blue);font-weight:700;">R</td><td style="padding:8px 0;">Refresh Indicators</td></tr>
+                <tr style="border-bottom:1px solid var(--border-color);"><td style="padding:8px 0;color:var(--neon-blue);font-weight:700;">E</td><td style="padding:8px 0;">Export CSV</td></tr>
+                <tr style="border-bottom:1px solid var(--border-color);"><td style="padding:8px 0;color:var(--neon-blue);font-weight:700;">S</td><td style="padding:8px 0;">Open Settings</td></tr>
+                <tr><td style="padding:8px 0;color:var(--neon-blue);font-weight:700;">?</td><td style="padding:8px 0;">Toggle this help</td></tr>
+            </table>
+            <button class="btn btn-primary" onclick="document.getElementById('shortcuts-modal').style.display='none'" style="margin-top:20px;">Close</button>
+        </div>
+    </div>
+
+</body>
+</html>
