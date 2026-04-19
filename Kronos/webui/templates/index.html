@@ -100,6 +100,38 @@
             color: var(--text-primary);
         }
 
+        .control-section {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 14px;
+            background: rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+        }
+
+        .control-section summary {
+            list-style: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid transparent;
+            user-select: none;
+        }
+
+        .control-section[open] summary {
+            border-bottom-color: var(--border-color);
+        }
+
+        .control-section summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .control-section-body {
+            padding: 14px;
+        }
+
         .form-group {
             margin-bottom: 20px;
         }
@@ -347,6 +379,21 @@
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .loading { display: none; text-align: center; padding: 20px; color: var(--text-secondary); font-size: 0.9rem; }
         .loading.show { display: block; }
+
+        .inline-validation {
+            display: none;
+            margin-bottom: 12px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            background: rgba(245, 158, 11, 0.08);
+            color: var(--neon-orange);
+            font-size: 0.84rem;
+        }
+
+        .inline-validation.show {
+            display: block;
+        }
         
         #chart {
             width: 100%;
@@ -579,6 +626,59 @@
         .rr-good { color: #10B981; }
         .rr-bad  { color: #EF4444; }
 
+        .trade-confirm-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.72);
+            z-index: 1200;
+            padding: 16px;
+        }
+
+        .trade-confirm-card {
+            width: min(460px, 100%);
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+        }
+
+        .trade-confirm-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 7px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 0.9rem;
+        }
+
+        .trade-confirm-row:last-child {
+            border-bottom: none;
+        }
+
+        .trade-confirm-label {
+            color: var(--text-secondary);
+        }
+
+        .trade-confirm-value {
+            color: var(--text-primary);
+            font-weight: 600;
+            text-align: right;
+        }
+
+        .trade-confirm-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .trade-confirm-actions .btn {
+            margin-bottom: 0;
+        }
+
         /* ===== PHASE 5: Market Overview Grid ===== */
         .market-overview {
             display: grid;
@@ -659,6 +759,337 @@
         .export-btn.png  { color: var(--neon-blue);   border-color: rgba(59,130,246,0.3); }
         .export-btn.copy { color: var(--neon-purple); border-color: rgba(139,92,246,0.3); }
         .export-btn:hover { filter: brightness(1.3); }
+
+        .history-panel {
+            margin-top: 16px;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .history-summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(90px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .history-kpi {
+            background: #0B0E14;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .history-kpi .k-label {
+            font-size: 0.68rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .history-kpi .k-value {
+            margin-top: 4px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .history-list {
+            max-height: 260px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .history-item {
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px;
+            padding: 10px;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .history-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .history-title {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .history-meta {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .history-detail {
+            margin-top: 10px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .history-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .compare-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto auto;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .compare-controls select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: #0B0E14;
+            color: var(--text-primary);
+            font-size: 0.8rem;
+        }
+
+        .compare-chart {
+            margin-top: 10px;
+            min-height: 220px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.15);
+            padding: 8px;
+        }
+
+        .compare-metrics {
+            margin-top: 10px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(120px, 1fr));
+            gap: 8px;
+        }
+
+        .compare-winner {
+            grid-column: 1 / -1;
+            border-color: rgba(59,130,246,0.35);
+            background: rgba(59,130,246,0.12);
+        }
+
+        .compare-metric-card {
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.02);
+            padding: 8px;
+        }
+
+        .compare-metric-label {
+            font-size: 0.68rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .compare-metric-value {
+            margin-top: 4px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .compare-metric-value.good {
+            color: var(--neon-green);
+        }
+
+        .compare-metric-value.bad {
+            color: var(--neon-red);
+        }
+
+        .compare-metric-sub {
+            margin-top: 4px;
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+        }
+
+        .compare-metric-help {
+            margin-top: 6px;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+        }
+
+        .trust-meta {
+            margin: 8px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .trust-pill {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 999px;
+            padding: 4px 8px;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .limit-note {
+            margin-top: 6px;
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .tw-jump-btn:focus-visible,
+        .compare-controls select:focus-visible,
+        .history-toolbar input:focus-visible,
+        .history-toolbar select:focus-visible {
+            outline: 2px solid rgba(59,130,246,0.7);
+            outline-offset: 1px;
+        }
+
+        .indicator-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .preset-btn {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .preset-btn.active {
+            color: var(--text-primary);
+            border-color: rgba(59,130,246,0.45);
+            background: rgba(59,130,246,0.12);
+        }
+
+        .history-toolbar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .history-toolbar input,
+        .history-toolbar select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: #0B0E14;
+            color: var(--text-primary);
+            font-size: 0.8rem;
+        }
+
+        .history-compare {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .history-compare-card {
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.02);
+            padding: 8px;
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+        }
+
+        .history-compare-card strong {
+            color: var(--text-primary);
+            font-size: 0.82rem;
+        }
+
+        .story-card {
+            margin-bottom: 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            background: rgba(59,130,246,0.06);
+        }
+
+        .story-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .story-main {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .story-meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .loading-progress {
+            margin-top: 8px;
+            width: 100%;
+            background: rgba(255,255,255,0.08);
+            border-radius: 999px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .loading-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3B82F6, #10B981);
+            transition: width 0.45s ease;
+        }
+
+        .loading-stage {
+            margin-top: 6px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
 
         /* === Phase 10.1: Settings Drawer === */
         .settings-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 998; display: none; }
@@ -775,6 +1206,10 @@
             <div class="control-panel">
                 <h2>🎯 Control Panel</h2>
 
+                <details class="control-section" open>
+                    <summary>🔔 Alerts &amp; Trading Access</summary>
+                    <div class="control-section-body">
+
                 <!-- Phase 7.1: Price Alert System -->
                 <div id="price-alerts-container" style="background:rgba(245,158,11,0.04);border:1px solid rgba(245,158,11,0.15);border-radius:12px;padding:16px;margin-bottom:20px;">
                     <h3 style="margin:0 0 12px 0;color:var(--neon-orange);">&#128276; Price Alerts</h3>
@@ -810,6 +1245,12 @@
                     <button id="save-binance-btn" class="btn btn-warning" >Save API Keys</button>
                     <small class="form-text">Keys are saved locally in binance_config.json. Use a secure API key with Spot Trading enabled.</small>
                 </div>
+                    </div>
+                </details>
+
+                <details class="control-section" open>
+                    <summary>🧠 Model Setup</summary>
+                    <div class="control-section-body">
 
                 <!-- Model Selection -->
                 <div class="form-group">
@@ -840,8 +1281,14 @@
                 <button id="load-model-btn" class="btn btn-purple">
                     🔄 Load Model
                 </button>
+                    </div>
+                </details>
 
                 <hr style="margin: 20px 0; border: 1px solid #e2e8f0;">
+
+                <details class="control-section" open>
+                    <summary>📦 Data Source</summary>
+                    <div class="control-section-body">
 
                 <!-- Fetch Online Data -->
                 <div class="form-group" style="background: #f0f4f8; padding: 15px; border-radius: 8px; border: 1px dashed #cbd5e0; margin-bottom: 20px;">
@@ -883,8 +1330,14 @@
                     <p><strong>Time Frequency:</strong> <span id="data-timeframe">-</span></p>
                     <p><strong>Prediction Columns:</strong> <span id="data-prediction-cols">-</span></p>
                 </div>
+                    </div>
+                </details>
 
                 <hr style="margin: 20px 0; border: 1px solid #e2e8f0;">
+
+                <details class="control-section" open>
+                    <summary>🔮 Prediction Settings</summary>
+                    <div class="control-section-body">
 
                 <!-- Prediction Mode Selector -->
                 <div class="form-group" style="background: #ebf8ff; padding: 15px; border-radius: 8px; border: 1px solid #90cdf4;">
@@ -984,6 +1437,8 @@
                     <small class="form-text">Generate multiple prediction samples to improve quality (recommended 1-3)</small>
                 </div>
 
+                <div id="prediction-validation" class="inline-validation"></div>
+
                 <button id="predict-btn" class="btn btn-success" disabled>
                     🔮 Start Prediction
                 </button>
@@ -991,12 +1446,32 @@
                 <!-- Loading Status -->
                 <div id="loading" class="loading">
                     <div class="spinner"></div>
-                    <p>Processing, please wait...</p>
+                    <p id="loading-message">Processing, please wait...</p>
+                    <div class="loading-progress"><div id="loading-progress-fill" class="loading-progress-fill"></div></div>
+                    <div id="loading-stage-text" class="loading-stage">Preparing...</div>
                 </div>
+                    </div>
+                </details>
             </div>
 
             <div class="chart-container">
                 <h2>📈 Prediction Results Chart</h2>
+                <div class="story-card" id="prediction-story" style="display:none;">
+                    <div class="story-title">Prediction Story</div>
+                    <div class="story-main" id="story-main">Run a prediction to generate insights.</div>
+                    <div class="story-meta">
+                        <span id="story-direction">Direction: --</span>
+                        <span id="story-confidence">Confidence: --</span>
+                        <span id="story-signal">Signal: --</span>
+                    </div>
+                </div>
+                <div class="indicator-presets" id="indicator-presets">
+                    <button class="preset-btn active" data-preset="all" onclick="applyIndicatorPreset('all')">All</button>
+                    <button class="preset-btn" data-preset="trend" onclick="applyIndicatorPreset('trend')">Trend</button>
+                    <button class="preset-btn" data-preset="momentum" onclick="applyIndicatorPreset('momentum')">Momentum</button>
+                    <button class="preset-btn" data-preset="volatility" onclick="applyIndicatorPreset('volatility')">Volatility</button>
+                    <button class="preset-btn" data-preset="minimal" onclick="applyIndicatorPreset('minimal')">Minimal</button>
+                </div>
                 <div id="chart"></div>
                 
                 <!-- Binance Trading Panel -->
@@ -1105,8 +1580,65 @@
                 <!-- Export Bar -->
                 <div class="export-bar" id="export-bar" style="display:none;">
                     <button class="export-btn csv" onclick="exportCSV()">📥 Export CSV</button>
+                    <button class="export-btn csv" onclick="exportJSON()">🧾 Export JSON</button>
                     <button class="export-btn png" onclick="exportChartPNG()">📸 Save Chart</button>
                     <button class="export-btn copy" onclick="copyReport()">📋 Copy Report</button>
+                </div>
+
+                <div class="history-panel" id="history-panel">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+                        <h3 style="margin:0;font-size:1rem;">🧠 Prediction History Analysis</h3>
+                        <button class="tw-jump-btn" onclick="loadPredictionHistory()" aria-label="Refresh prediction history">Refresh</button>
+                    </div>
+                    <div class="trust-meta" id="history-trust-meta" aria-label="History trust metadata">
+                        <span class="trust-pill">Freshness: --</span>
+                        <span class="trust-pill">Source: --</span>
+                    </div>
+                    <div class="limit-note">Model output is probabilistic and can miss regime shifts. Use history metrics as guidance, not certainty.</div>
+                    <div class="history-toolbar">
+                        <input id="history-symbol-filter" placeholder="Filter symbol (e.g. BTC)" aria-label="Filter prediction history by symbol" />
+                        <select id="history-match-filter" aria-label="Filter prediction history by direction match">
+                            <option value="all">Direction: All</option>
+                            <option value="true">Direction: Match</option>
+                            <option value="false">Direction: Mismatch</option>
+                        </select>
+                        <select id="history-sort-filter" aria-label="Sort prediction history">
+                            <option value="latest">Sort: Latest</option>
+                            <option value="mae_asc">Sort: Best MAE</option>
+                            <option value="mae_desc">Sort: Worst MAE</option>
+                            <option value="pred_abs_desc">Sort: Biggest Pred Move</option>
+                        </select>
+                        <button class="tw-jump-btn" onclick="applyHistoryFilters()" aria-label="Apply history filters">Apply</button>
+                    </div>
+                    <div class="history-summary">
+                        <div class="history-kpi"><div class="k-label">Runs</div><div class="k-value" id="hist-total">-</div></div>
+                        <div class="history-kpi"><div class="k-label">With Actual</div><div class="k-value" id="hist-actual">-</div></div>
+                        <div class="history-kpi"><div class="k-label">Direction Acc</div><div class="k-value" id="hist-acc">-</div></div>
+                        <div class="history-kpi"><div class="k-label">Avg MAE</div><div class="k-value" id="hist-mae">-</div></div>
+                    </div>
+                    <div class="history-compare">
+                        <div class="history-compare-card" id="history-best-card">Best run: --</div>
+                        <div class="history-compare-card" id="history-worst-card">Worst run: --</div>
+                    </div>
+                    <div class="compare-controls">
+                        <select id="history-compare-a" aria-label="Comparison run A"></select>
+                        <select id="history-compare-b" aria-label="Comparison run B"></select>
+                        <button class="tw-jump-btn" onclick="compareSelectedHistoryRuns()" aria-label="Compare selected runs">Compare</button>
+                        <button class="tw-jump-btn" onclick="compareBestWorstRuns()" aria-label="Compare best and worst runs">Best vs Worst</button>
+                    </div>
+                    <div id="history-list" class="history-list">
+                        <div style="font-size:0.8rem;color:var(--text-secondary);">Loading history...</div>
+                    </div>
+                    <div id="history-pagination" class="history-pagination" style="display:none;">
+                        <button class="tw-jump-btn" id="history-prev-btn" onclick="changeHistoryPage(-1)" aria-label="Go to previous history page">Prev</button>
+                        <span id="history-page-text" style="font-size:0.78rem;color:var(--text-secondary);">Page 1</span>
+                        <button class="tw-jump-btn" id="history-next-btn" onclick="changeHistoryPage(1)" aria-label="Go to next history page">Next</button>
+                    </div>
+                    <div id="history-detail" class="history-detail" style="display:none;"></div>
+                    <div id="history-compare-metrics" class="compare-metrics" style="display:none;"></div>
+                    <div class="compare-metric-help" id="history-compare-help" style="display:none;">MAE and spread are lower-is-better. Direction Match indicates whether the predicted move direction matched realized movement.</div>
+                    <div id="history-compare-chart" class="compare-chart" style="display:none;"></div>
+                    <div id="history-live-status" class="sr-only" role="status" aria-live="polite"></div>
                 </div>
 
                 <!-- Comparison Analysis -->
@@ -1610,26 +2142,659 @@
         // PHASE 8: Export Tools
         // ================================================================
         let _lastPredictionData = null;
+        let _historyItems = [];
+        let _loadingStageTimer = null;
+        let _historyQuery = { symbol: '', match: 'all', sort: 'latest', page: 1, page_size: 12 };
+        let _historyPagination = null;
+        let _historySummaryCache = null;
+        let _activePreset = localStorage.getItem('kronos_indicator_preset') || 'all';
+        let _lastCompareContext = null;
+
+        function fmtPct(v) {
+            if (v === null || v === undefined || Number.isNaN(v)) return '--';
+            return `${v >= 0 ? '+' : ''}${Number(v).toFixed(2)}%`;
+        }
+
+        function fmtNum(v, digits = 2) {
+            if (v === null || v === undefined || Number.isNaN(v)) return '--';
+            return Number(v).toFixed(digits);
+        }
+
+        function escapeHtml(value) {
+            return String(value || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function announceHistoryStatus(message) {
+            const liveEl = document.getElementById('history-live-status');
+            if (!liveEl) return;
+            liveEl.textContent = message;
+        }
+
+        function inferSourceLabel(filePath) {
+            const p = String(filePath || '').toLowerCase();
+            if (!p) return 'Unknown';
+            if (p.includes('binance')) return 'Binance';
+            if (p.includes('akshare')) return 'AKShare';
+            if (p.includes('yahoo') || p.includes('btc-usd') || p.includes('eth-usd')) return 'Yahoo/CSV';
+            if (p.endsWith('.csv')) return 'CSV';
+            return 'Local Data';
+        }
+
+        function hoursSince(timestamp) {
+            if (!timestamp) return null;
+            const ms = Date.now() - new Date(timestamp).getTime();
+            if (Number.isNaN(ms)) return null;
+            return ms / 3600000;
+        }
+
+        function updateHistoryTrustMeta(items) {
+            const trustEl = document.getElementById('history-trust-meta');
+            if (!trustEl) return;
+            if (!items || !items.length) {
+                trustEl.innerHTML = '<span class="trust-pill">Freshness: --</span><span class="trust-pill">Source: --</span>';
+                return;
+            }
+
+            const newest = items.reduce((acc, item) => {
+                if (!acc) return item;
+                const a = new Date(item.timestamp || 0).getTime();
+                const b = new Date(acc.timestamp || 0).getTime();
+                return a > b ? item : acc;
+            }, null);
+
+            const freshnessHours = hoursSince(newest?.timestamp);
+            let freshnessText = '--';
+            if (freshnessHours != null) {
+                freshnessText = freshnessHours < 1
+                    ? 'Updated < 1h'
+                    : `Updated ${Math.round(freshnessHours)}h ago`;
+            }
+
+            const sources = Array.from(new Set(items.map(i => inferSourceLabel(i.file_path)).filter(Boolean))).slice(0, 2);
+            trustEl.innerHTML = `
+                <span class="trust-pill">Freshness: ${freshnessText}</span>
+                <span class="trust-pill">Source: ${escapeHtml(sources.join(' + ') || 'Unknown')}</span>
+                <span class="trust-pill">Last run: ${newest?.timestamp ? new Date(newest.timestamp).toLocaleString() : '--'}</span>
+            `;
+        }
+
+        function setHistorySummary(summary) {
+            document.getElementById('hist-total').textContent = summary?.total ?? 0;
+            document.getElementById('hist-actual').textContent = summary?.with_actual ?? 0;
+            document.getElementById('hist-acc').textContent = summary?.direction_accuracy_pct != null ? `${summary.direction_accuracy_pct.toFixed(1)}%` : '--';
+            document.getElementById('hist-mae').textContent = summary?.avg_mae != null ? summary.avg_mae.toFixed(4) : '--';
+
+            const bestCard = document.getElementById('history-best-card');
+            const worstCard = document.getElementById('history-worst-card');
+            const best = summary?.best_run;
+            const worst = summary?.worst_run;
+            if (bestCard) {
+                bestCard.innerHTML = best
+                    ? `<strong>Best:</strong> ${best.symbol || '--'} | MAE ${fmtNum(best.mae, 4)} | ${best.direction_match ? 'Match' : 'Mismatch'}`
+                    : 'Best run: --';
+            }
+            if (worstCard) {
+                worstCard.innerHTML = worst
+                    ? `<strong>Worst:</strong> ${worst.symbol || '--'} | MAE ${fmtNum(worst.mae, 4)} | ${worst.direction_match ? 'Match' : 'Mismatch'}`
+                    : 'Worst run: --';
+            }
+        }
+
+        function renderHistoryList(items) {
+            const listEl = document.getElementById('history-list');
+            if (!listEl) return;
+            if (!items || items.length === 0) {
+                listEl.innerHTML = '<div style="font-size:0.8rem;color:var(--text-secondary);">No prediction history yet.</div>';
+                populateCompareSelects([]);
+                return;
+            }
+
+            listEl.innerHTML = items.map(item => {
+                const ts = item.timestamp ? new Date(item.timestamp).toLocaleString() : 'Unknown time';
+                const symbol = (item.file_path || '').split(/[/\\]/).pop() || 'unknown';
+                const pred = fmtPct(item.metrics?.predicted_change_pct);
+                const act = fmtPct(item.metrics?.actual_change_pct);
+                const match = item.metrics?.direction_match;
+                const dirTag = match === null || match === undefined
+                    ? 'N/A'
+                    : (match ? 'Match' : 'Mismatch');
+                const dirColor = match === null || match === undefined
+                    ? 'var(--text-secondary)'
+                    : (match ? 'var(--neon-green)' : 'var(--neon-red)');
+
+                return `
+                    <div class="history-item">
+                        <div class="history-top">
+                            <div class="history-title">${symbol.replace(/</g, '&lt;')} · ${item.direction || 'unknown'}</div>
+                            <button class="tw-jump-btn" onclick="viewHistoryDetail('${item.filename}')">Analyze</button>
+                        </div>
+                        <div class="history-meta">
+                            <span>${ts}</span>
+                            <span>Pred ${pred}</span>
+                            <span>Actual ${act}</span>
+                            <span style="color:${dirColor};font-weight:700;">${dirTag}</span>
+                            <button class="tw-jump-btn" onclick="setCompareSlot('a','${item.filename}')">Set A</button>
+                            <button class="tw-jump-btn" onclick="setCompareSlot('b','${item.filename}')">Set B</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            populateCompareSelects(items);
+        }
+
+        function populateCompareSelects(items) {
+            const aSel = document.getElementById('history-compare-a');
+            const bSel = document.getElementById('history-compare-b');
+            if (!aSel || !bSel) return;
+
+            const options = (items || []).map(item => {
+                const label = `${item.symbol || 'unknown'} | ${new Date(item.timestamp).toLocaleDateString()} | ${item.filename}`;
+                return `<option value="${item.filename}">${label.replace(/</g, '&lt;')}</option>`;
+            }).join('');
+
+            aSel.innerHTML = options || '<option value="">No run</option>';
+            bSel.innerHTML = options || '<option value="">No run</option>';
+
+            if ((items || []).length > 1) {
+                bSel.selectedIndex = 1;
+            }
+        }
+
+        function setCompareSlot(slot, filename) {
+            const target = slot === 'a' ? document.getElementById('history-compare-a') : document.getElementById('history-compare-b');
+            if (!target) return;
+            target.value = filename;
+        }
+
+        function updateHistoryPagination(pagination) {
+            _historyPagination = pagination || null;
+            const wrap = document.getElementById('history-pagination');
+            const prevBtn = document.getElementById('history-prev-btn');
+            const nextBtn = document.getElementById('history-next-btn');
+            const txt = document.getElementById('history-page-text');
+
+            if (!wrap || !pagination) {
+                if (wrap) wrap.style.display = 'none';
+                return;
+            }
+
+            wrap.style.display = 'flex';
+            if (txt) txt.textContent = `Page ${pagination.page} / ${pagination.total_pages} (${pagination.filtered_total} runs)`;
+            if (prevBtn) prevBtn.disabled = !pagination.has_prev;
+            if (nextBtn) nextBtn.disabled = !pagination.has_next;
+        }
+
+        function changeHistoryPage(delta) {
+            const nextPage = Math.max(1, (_historyQuery.page || 1) + delta);
+            _historyQuery.page = nextPage;
+            loadPredictionHistory();
+        }
+
+        function applyHistoryFilters() {
+            _historyQuery.symbol = (document.getElementById('history-symbol-filter')?.value || '').trim();
+            _historyQuery.match = document.getElementById('history-match-filter')?.value || 'all';
+            _historyQuery.sort = document.getElementById('history-sort-filter')?.value || 'latest';
+            _historyQuery.page = 1;
+            loadPredictionHistory();
+        }
+
+        async function loadPredictionHistory() {
+            const listEl = document.getElementById('history-list');
+            if (listEl) {
+                listEl.innerHTML = '<div style="font-size:0.8rem;color:var(--text-secondary);">Refreshing history...</div>';
+            }
+            announceHistoryStatus('Refreshing prediction history.');
+            try {
+                const params = new URLSearchParams({
+                    limit: '30',
+                    symbol: _historyQuery.symbol,
+                    match: _historyQuery.match,
+                    sort: _historyQuery.sort,
+                    page: String(_historyQuery.page || 1),
+                    page_size: String(_historyQuery.page_size || 12)
+                });
+                const res = await axios.get(`/api/prediction-history?${params.toString()}`);
+                if (!res.data.success) {
+                    if (listEl) {
+                        listEl.innerHTML = '<div style="font-size:0.8rem;color:var(--neon-red);">Failed to load history.</div>';
+                    }
+                    return;
+                }
+                _historyItems = res.data.items || [];
+                _historySummaryCache = res.data.summary || {};
+                setHistorySummary(res.data.summary || {});
+                renderHistoryList(_historyItems);
+                updateHistoryPagination(res.data.pagination || null);
+                updateHistoryTrustMeta(_historyItems);
+                announceHistoryStatus(`History ready. Loaded ${_historyItems.length} records.`);
+            } catch (e) {
+                if (listEl) {
+                    listEl.innerHTML = '<div style="font-size:0.8rem;color:var(--neon-red);">History unavailable.</div>';
+                }
+                updateHistoryPagination(null);
+                updateHistoryTrustMeta([]);
+                announceHistoryStatus('History unavailable.');
+            }
+        }
+
+        async function compareHistoryRuns(fileA, fileB) {
+            const compareEl = document.getElementById('history-compare-chart');
+            const metricsEl = document.getElementById('history-compare-metrics');
+            const helpEl = document.getElementById('history-compare-help');
+            if (!compareEl || !fileA || !fileB) return;
+            if (fileA === fileB) {
+                toast('warning', 'Compare', 'Please select two different runs.');
+                return;
+            }
+            try {
+                compareEl.style.display = 'block';
+                compareEl.textContent = 'Loading compare chart...';
+                announceHistoryStatus('Loading comparison data.');
+                const [aRes, bRes] = await Promise.all([
+                    axios.get(`/api/prediction-history/${encodeURIComponent(fileA)}`),
+                    axios.get(`/api/prediction-history/${encodeURIComponent(fileB)}`)
+                ]);
+
+                if (!aRes.data.success || !bRes.data.success) {
+                    compareEl.textContent = 'Unable to load compare records.';
+                    return;
+                }
+
+                const aMetrics = aRes.data.metrics || {};
+                const bMetrics = bRes.data.metrics || {};
+                const aSymbol = (aRes.data.record?.file_path || '').split(/[/\\]/).pop() || fileA;
+                const bSymbol = (bRes.data.record?.file_path || '').split(/[/\\]/).pop() || fileB;
+                const maeA = aMetrics.mae;
+                const maeB = bMetrics.mae;
+                const deltaMae = (maeA != null && maeB != null) ? (maeA - maeB) : null;
+
+                const aSpread = (aMetrics.predicted_change_pct != null && aMetrics.actual_change_pct != null)
+                    ? Math.abs(aMetrics.predicted_change_pct - aMetrics.actual_change_pct)
+                    : null;
+                const bSpread = (bMetrics.predicted_change_pct != null && bMetrics.actual_change_pct != null)
+                    ? Math.abs(bMetrics.predicted_change_pct - bMetrics.actual_change_pct)
+                    : null;
+
+                let consistency = 'N/A';
+                if (aMetrics.direction_match != null && bMetrics.direction_match != null) {
+                    consistency = aMetrics.direction_match === bMetrics.direction_match
+                        ? 'Consistent'
+                        : 'Mixed';
+                }
+
+                let maeWinner = null;
+                if (maeA != null && maeB != null) {
+                    maeWinner = maeA < maeB ? 'A' : (maeB < maeA ? 'B' : 'Tie');
+                }
+                let spreadWinner = null;
+                if (aSpread != null && bSpread != null) {
+                    spreadWinner = aSpread < bSpread ? 'A' : (bSpread < aSpread ? 'B' : 'Tie');
+                }
+                let directionWinner = null;
+                if (aMetrics.direction_match != null && bMetrics.direction_match != null) {
+                    if (aMetrics.direction_match === bMetrics.direction_match) directionWinner = 'Tie';
+                    else directionWinner = aMetrics.direction_match ? 'A' : 'B';
+                }
+
+                const winnerVotes = [maeWinner, spreadWinner, directionWinner].filter(v => v === 'A' || v === 'B');
+                const voteA = winnerVotes.filter(v => v === 'A').length;
+                const voteB = winnerVotes.filter(v => v === 'B').length;
+                const overallWinner = voteA === voteB ? 'Tie' : (voteA > voteB ? 'A' : 'B');
+
+                const deltaClass = deltaMae == null ? '' : (deltaMae <= 0 ? 'good' : 'bad');
+                const overallText = overallWinner === 'Tie'
+                    ? 'Winner: Tie'
+                    : `Winner: ${overallWinner} (${overallWinner === 'A' ? escapeHtml(aSymbol) : escapeHtml(bSymbol)})`;
+
+                _lastCompareContext = {
+                    fileA,
+                    fileB,
+                    symbolA: aSymbol,
+                    symbolB: bSymbol,
+                    maeA,
+                    maeB,
+                    deltaMae,
+                    spreadA: aSpread,
+                    spreadB: bSpread,
+                    directionA: aMetrics.direction_match,
+                    directionB: bMetrics.direction_match,
+                    overallWinner,
+                    winnerVotes: { A: voteA, B: voteB },
+                    timestampA: aRes.data.record?.timestamp,
+                    timestampB: bRes.data.record?.timestamp
+                };
+
+                if (metricsEl) {
+                    metricsEl.style.display = 'grid';
+                    metricsEl.innerHTML = `
+                        <div class="compare-metric-card compare-winner">
+                            <div class="compare-metric-label">Decision Summary</div>
+                            <div class="compare-metric-value">${overallText}</div>
+                            <div class="compare-metric-sub">Votes: A ${voteA} | B ${voteB} (MAE + Direction + Spread)</div>
+                        </div>
+                        <div class="compare-metric-card">
+                            <div class="compare-metric-label">Delta MAE (A-B)</div>
+                            <div class="compare-metric-value ${deltaClass}">${deltaMae == null ? '--' : (deltaMae >= 0 ? '+' : '') + deltaMae.toFixed(4)}</div>
+                            <div class="compare-metric-sub">A: ${maeA == null ? '--' : maeA.toFixed(4)} | B: ${maeB == null ? '--' : maeB.toFixed(4)} (lower is better)</div>
+                        </div>
+                        <div class="compare-metric-card">
+                            <div class="compare-metric-label">Direction Consistency</div>
+                            <div class="compare-metric-value">${consistency}</div>
+                            <div class="compare-metric-sub">A: ${aMetrics.direction_match == null ? 'N/A' : (aMetrics.direction_match ? 'Match' : 'Mismatch')} | B: ${bMetrics.direction_match == null ? 'N/A' : (bMetrics.direction_match ? 'Match' : 'Mismatch')}</div>
+                        </div>
+                        <div class="compare-metric-card">
+                            <div class="compare-metric-label">Pred vs Actual Spread</div>
+                            <div class="compare-metric-value">${(aSpread == null && bSpread == null) ? '--' : `A ${aSpread == null ? '--' : aSpread.toFixed(2) + '%'} | B ${bSpread == null ? '--' : bSpread.toFixed(2) + '%'}`}</div>
+                            <div class="compare-metric-sub">${aSymbol.replace(/</g, '&lt;')} vs ${bSymbol.replace(/</g, '&lt;')} (lower is better)</div>
+                        </div>
+                    `;
+                }
+                if (helpEl) helpEl.style.display = 'block';
+
+                const aPred = (aRes.data.series?.prediction || []).map(p => p.close);
+                const bPred = (bRes.data.series?.prediction || []).map(p => p.close);
+                const aX = (aRes.data.series?.prediction || []).map((p, i) => p.timestamp || i);
+                const bX = (bRes.data.series?.prediction || []).map((p, i) => p.timestamp || i);
+
+                Plotly.newPlot(compareEl, [
+                    {
+                        x: aX,
+                        y: aPred,
+                        mode: 'lines',
+                        name: `A: ${fileA}`,
+                        line: { color: '#3B82F6', width: 2 }
+                    },
+                    {
+                        x: bX,
+                        y: bPred,
+                        mode: 'lines',
+                        name: `B: ${fileB}`,
+                        line: { color: '#F59E0B', width: 2 }
+                    }
+                ], {
+                    paper_bgcolor: 'transparent',
+                    plot_bgcolor: 'transparent',
+                    margin: { t: 20, b: 40, l: 45, r: 20 },
+                    xaxis: { color: '#94A3B8', showgrid: false },
+                    yaxis: { color: '#94A3B8', gridcolor: 'rgba(255,255,255,0.08)' },
+                    legend: { orientation: 'h', y: -0.25 }
+                }, { displayModeBar: false });
+                announceHistoryStatus('Comparison ready.');
+            } catch (e) {
+                compareEl.textContent = 'Unable to build compare chart.';
+                _lastCompareContext = null;
+                announceHistoryStatus('Comparison failed.');
+            }
+        }
+
+        function compareSelectedHistoryRuns() {
+            const a = document.getElementById('history-compare-a')?.value;
+            const b = document.getElementById('history-compare-b')?.value;
+            compareHistoryRuns(a, b);
+        }
+
+        function compareBestWorstRuns() {
+            const best = _historySummaryCache?.best_run?.filename;
+            const worst = _historySummaryCache?.worst_run?.filename;
+            if (!best || !worst) {
+                toast('warning', 'Compare', 'Best/Worst runs are not available yet.');
+                return;
+            }
+            setCompareSlot('a', best);
+            setCompareSlot('b', worst);
+            compareHistoryRuns(best, worst);
+        }
+
+        function setTraceVisibilityByNames(visibleNames) {
+            const chartEl = document.getElementById('chart');
+            if (!chartEl || !chartEl.data || !Array.isArray(chartEl.data)) return;
+            chartEl.data.forEach((trace, idx) => {
+                const name = trace.name || '';
+                const isVisible = visibleNames.has(name);
+                Plotly.restyle(chartEl, { visible: isVisible ? true : 'legendonly' }, [idx]);
+            });
+        }
+
+        function applyIndicatorPreset(preset) {
+            _activePreset = preset;
+            localStorage.setItem('kronos_indicator_preset', preset);
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-preset') === preset);
+            });
+
+            const base = new Set(['Historical Data', 'Prediction Data', 'Actual Data']);
+            if (preset === 'all') {
+                setTraceVisibilityByNames(new Set([
+                    ...base,
+                    'SMA 20', 'SMA 50', 'BB Upper', 'BB Lower',
+                    'MACD Hist', 'MACD', 'Signal', 'RSI'
+                ]));
+                return;
+            }
+            if (preset === 'trend') {
+                setTraceVisibilityByNames(new Set([...base, 'SMA 20', 'SMA 50', 'BB Upper', 'BB Lower']));
+                return;
+            }
+            if (preset === 'momentum') {
+                setTraceVisibilityByNames(new Set([...base, 'MACD Hist', 'MACD', 'Signal', 'RSI']));
+                return;
+            }
+            if (preset === 'volatility') {
+                setTraceVisibilityByNames(new Set([...base, 'BB Upper', 'BB Lower']));
+                return;
+            }
+            if (preset === 'minimal') {
+                setTraceVisibilityByNames(new Set(base));
+            }
+        }
+
+        async function viewHistoryDetail(filename) {
+            const detailEl = document.getElementById('history-detail');
+            if (!detailEl) return;
+            try {
+                const res = await axios.get(`/api/prediction-history/${encodeURIComponent(filename)}`);
+                if (!res.data.success) {
+                    detailEl.style.display = 'block';
+                    detailEl.innerHTML = 'Unable to analyze selected record.';
+                    return;
+                }
+                const m = res.data.metrics || {};
+                const c = res.data.continuity || {};
+                const closeGap = c.gap_percentages?.close_gap_pct;
+                const params = res.data.record?.prediction_params || {};
+                detailEl.style.display = 'block';
+                detailEl.innerHTML = `
+                    <strong>Analysis for ${filename.replace(/</g, '&lt;')}</strong><br>
+                    Predicted change: ${fmtPct(m.predicted_change_pct)} | Actual change: ${fmtPct(m.actual_change_pct)}<br>
+                    Direction match: ${m.direction_match === null || m.direction_match === undefined ? 'N/A' : (m.direction_match ? 'Yes' : 'No')} | MAE: ${fmtNum(m.mae, 4)}<br>
+                    Continuity close-gap: ${closeGap != null ? `${Number(closeGap).toFixed(3)}%` : '--'}<br>
+                    Params: lookback ${params.lookback ?? '--'} | pred ${params.pred_len ?? '--'} | temp ${params.temperature ?? '--'}
+                `;
+            } catch (e) {
+                detailEl.style.display = 'block';
+                detailEl.innerHTML = 'Unable to analyze selected record.';
+            }
+        }
+
+        function renderPredictionStory(result) {
+            const storyEl = document.getElementById('prediction-story');
+            if (!storyEl || !result?.prediction_results?.length) return;
+            const firstPrice = result.prediction_results[0].close;
+            const lastPrice = result.prediction_results[result.prediction_results.length - 1].close;
+            const changePct = ((lastPrice - firstPrice) / firstPrice) * 100;
+            const direction = changePct >= 0 ? 'Uptrend' : 'Downtrend';
+            const hasActual = Array.isArray(result.actual_data) && result.actual_data.length > 1;
+            let confidence = 'Medium';
+            if (hasActual) {
+                const quality = getPredictionQuality(result.prediction_results, result.actual_data);
+                if (quality.mape <= 2.5) confidence = 'High';
+                else if (quality.mape >= 8) confidence = 'Low';
+            }
+            const signal = Math.abs(changePct) >= 2 ? 'Strong' : (Math.abs(changePct) >= 0.8 ? 'Moderate' : 'Weak');
+
+            document.getElementById('story-main').textContent = `${direction} expected (${changePct >= 0 ? '+' : ''}${changePct.toFixed(2)}% over forecast window)`;
+            document.getElementById('story-direction').textContent = `Direction: ${direction}`;
+            document.getElementById('story-confidence').textContent = `Confidence: ${confidence}`;
+            document.getElementById('story-signal').textContent = `Signal strength: ${signal}`;
+            storyEl.style.display = 'block';
+        }
+
         function exportCSV() {
-            if (!_lastPredictionData) { toast('warning','No Data','Run a prediction first.'); return; }
-            const rows = [['Timestamp','Value','Type']];
-            (_lastPredictionData.hist_timestamps||[]).forEach((t,i) => rows.push([t, _lastPredictionData.hist_close?.[i]||'', 'Historical']));
-            (_lastPredictionData.pred_timestamps||[]).forEach((t,i) => rows.push([t, _lastPredictionData.pred_close?.[i]||'', 'Predicted']));
-            const csv = rows.map(r=>r.join(',')).join('\n');
+            const compareEl = document.getElementById('history-compare-chart');
+            let rows = [];
+            let filenamePrefix = 'kronos_export';
+
+            if (_lastCompareContext && compareEl && compareEl.style.display !== 'none') {
+                rows.push(['Section', 'Field', 'Value']);
+                rows.push(['Summary', 'Run A', _lastCompareContext.fileA]);
+                rows.push(['Summary', 'Run B', _lastCompareContext.fileB]);
+                rows.push(['Summary', 'Winner', _lastCompareContext.overallWinner]);
+                rows.push(['Summary', 'Delta MAE (A-B)', _lastCompareContext.deltaMae == null ? '' : _lastCompareContext.deltaMae.toFixed(6)]);
+                rows.push(['Summary', 'Spread A', _lastCompareContext.spreadA == null ? '' : _lastCompareContext.spreadA.toFixed(4)]);
+                rows.push(['Summary', 'Spread B', _lastCompareContext.spreadB == null ? '' : _lastCompareContext.spreadB.toFixed(4)]);
+                rows.push(['Summary', 'Direction A', _lastCompareContext.directionA == null ? 'N/A' : (_lastCompareContext.directionA ? 'Match' : 'Mismatch')]);
+                rows.push(['Summary', 'Direction B', _lastCompareContext.directionB == null ? 'N/A' : (_lastCompareContext.directionB ? 'Match' : 'Mismatch')]);
+                filenamePrefix = 'kronos_compare';
+            } else if (_historyItems && _historyItems.length) {
+                exportHistoryRowsAsCSV();
+                return;
+            } else if (_lastPredictionData) {
+                rows.push(['Timestamp','Value','Type']);
+                (_lastPredictionData.hist_timestamps||[]).forEach((t,i) => rows.push([t, _lastPredictionData.hist_close?.[i]||'', 'Historical']));
+                (_lastPredictionData.pred_timestamps||[]).forEach((t,i) => rows.push([t, _lastPredictionData.pred_close?.[i]||'', 'Predicted']));
+                filenamePrefix = 'kronos_prediction';
+            } else {
+                toast('warning','No Data','Run a prediction or open history compare first.');
+                return;
+            }
+
+            const csv = rows.map(r=>r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
             const sym = (document.getElementById('live-symbol')?.value||'BTC').replace('USDT','');
-            a.download = `kronos_${sym}_${new Date().toISOString().split('T')[0]}.csv`;
+            a.download = `${filenamePrefix}_${sym}_${new Date().toISOString().split('T')[0]}.csv`;
             a.click(); toast('success','CSV Exported', a.download);
         }
+
+        async function exportHistoryRowsAsCSV() {
+            try {
+                const allItems = await fetchAllFilteredHistoryForExport();
+                if (!allItems.length) {
+                    toast('warning', 'No Data', 'No filtered history rows available for export.');
+                    return;
+                }
+                const rows = [['Filename', 'Timestamp', 'Symbol', 'Direction', 'Predicted Change %', 'Actual Change %', 'Direction Match', 'MAE']];
+                allItems.forEach(item => {
+                    rows.push([
+                        item.filename || '',
+                        item.timestamp || '',
+                        item.symbol || '',
+                        item.direction || '',
+                        item.metrics?.predicted_change_pct == null ? '' : Number(item.metrics.predicted_change_pct).toFixed(4),
+                        item.metrics?.actual_change_pct == null ? '' : Number(item.metrics.actual_change_pct).toFixed(4),
+                        item.metrics?.direction_match == null ? 'N/A' : (item.metrics.direction_match ? 'Match' : 'Mismatch'),
+                        item.metrics?.mae == null ? '' : Number(item.metrics.mae).toFixed(6)
+                    ]);
+                });
+
+                const csv = rows.map(r=>r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+                const sym = (document.getElementById('live-symbol')?.value||'BTC').replace('USDT','');
+                a.download = `kronos_history_${sym}_${new Date().toISOString().split('T')[0]}.csv`;
+                a.click();
+                toast('success','CSV Exported', `${a.download} (${allItems.length} rows)`);
+            } catch (error) {
+                toast('error', 'Export Failed', 'Could not export filtered history rows.');
+            }
+        }
+
+        async function fetchAllFilteredHistoryForExport() {
+            const params = new URLSearchParams({
+                all: 'true',
+                limit: '5000',
+                symbol: _historyQuery.symbol,
+                match: _historyQuery.match,
+                sort: _historyQuery.sort
+            });
+            const res = await axios.get(`/api/prediction-history?${params.toString()}`);
+            if (!res.data?.success) return [];
+            return Array.isArray(res.data.items) ? res.data.items : [];
+        }
+
+        async function exportJSON() {
+            const compareEl = document.getElementById('history-compare-chart');
+            const sym = (document.getElementById('live-symbol')?.value||'BTC').replace('USDT','');
+            let payload = null;
+            let filenamePrefix = 'kronos_export';
+
+            if (_lastCompareContext && compareEl && compareEl.style.display !== 'none') {
+                payload = {
+                    type: 'compare',
+                    generated_at: new Date().toISOString(),
+                    compare: _lastCompareContext
+                };
+                filenamePrefix = 'kronos_compare';
+            } else if (_historyItems && _historyItems.length) {
+                try {
+                    const allItems = await fetchAllFilteredHistoryForExport();
+                    payload = {
+                        type: 'history',
+                        generated_at: new Date().toISOString(),
+                        filters: { ..._historyQuery },
+                        count: allItems.length,
+                        items: allItems
+                    };
+                    filenamePrefix = 'kronos_history';
+                } catch (error) {
+                    toast('error', 'Export Failed', 'Could not fetch filtered history for JSON export.');
+                    return;
+                }
+            } else if (_lastPredictionData) {
+                payload = {
+                    type: 'prediction',
+                    generated_at: new Date().toISOString(),
+                    prediction: _lastPredictionData
+                };
+                filenamePrefix = 'kronos_prediction';
+            }
+
+            if (!payload) {
+                toast('warning','No Data','Run a prediction or open history compare first.');
+                return;
+            }
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `${filenamePrefix}_${sym}_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            toast('success', 'JSON Exported', a.download);
+        }
         function exportChartPNG() {
-            const el = document.getElementById('chart');
+            const compareEl = document.getElementById('history-compare-chart');
+            const useCompare = compareEl && compareEl.style.display !== 'none' && compareEl.data?.length;
+            const el = useCompare ? compareEl : document.getElementById('chart');
             if (!el||!el.data?.length) { toast('warning','No Chart','Load data first.'); return; }
             const sym = (document.getElementById('live-symbol')?.value||'BTC').replace('USDT','');
-            Plotly.downloadImage(el,{format:'png',width:1600,height:800,filename:`kronos_chart_${sym}_${new Date().toISOString().split('T')[0]}`});
-            toast('success','Chart Saved','High-res PNG downloaded.');
+            const suffix = useCompare ? 'compare' : 'chart';
+            Plotly.downloadImage(el,{format:'png',width:1600,height:800,filename:`kronos_${suffix}_${sym}_${new Date().toISOString().split('T')[0]}`});
+            toast('success','Chart Saved', useCompare ? 'Comparison PNG downloaded.' : 'High-res PNG downloaded.');
         }
         function copyReport() {
+            if (_lastCompareContext) {
+                const report = `## Kronos Compare Report (${new Date().toLocaleDateString()})\n\n` +
+                    `- Run A: ${_lastCompareContext.fileA}\n` +
+                    `- Run B: ${_lastCompareContext.fileB}\n` +
+                    `- Winner: ${_lastCompareContext.overallWinner}\n` +
+                    `- Delta MAE (A-B): ${_lastCompareContext.deltaMae == null ? '--' : _lastCompareContext.deltaMae.toFixed(4)}\n` +
+                    `- Spread A/B: ${_lastCompareContext.spreadA == null ? '--' : _lastCompareContext.spreadA.toFixed(2)}% / ${_lastCompareContext.spreadB == null ? '--' : _lastCompareContext.spreadB.toFixed(2)}%\n` +
+                    `- Direction A/B: ${_lastCompareContext.directionA == null ? 'N/A' : (_lastCompareContext.directionA ? 'Match' : 'Mismatch')} / ${_lastCompareContext.directionB == null ? 'N/A' : (_lastCompareContext.directionB ? 'Match' : 'Mismatch')}\n\n` +
+                    `Note: Lower MAE and lower spread indicate tighter prediction fit.`;
+                navigator.clipboard.writeText(report).then(() => toast('success','Report Copied','Comparison report in clipboard.'));
+                return;
+            }
             const g = id => document.getElementById(id)?.textContent || '--';
             const report = `## Kronos AI — ${g('ticker-symbol-label')} (${new Date().toLocaleDateString()})\n\n**Price:** ${g('ticker-price')}  **Signal:** ${g('ind-overall')}\n\n### Indicators\n- RSI: ${g('ind-rsi')}\n- MACD: ${g('ind-macd')}\n\n**Fear & Greed:** ${g('fg-value')}/100 (${g('fg-class')})\n\n*Kronos AI Trading Dashboard*`;
             navigator.clipboard.writeText(report).then(() => toast('success','Report Copied','Analysis in clipboard.'));
@@ -1785,6 +2950,9 @@
 
             // Phase 10.1: Load saved settings
             loadSettings();
+
+            // History analysis
+            loadPredictionHistory();
             
             console.log('✅ Application initialization completed');
         }
@@ -1831,7 +2999,7 @@
             }
             
             try {
-                showLoading(true);
+                showLoading(true, 'Loading model on selected device...');
                 document.getElementById('load-model-btn').disabled = true;
                 
                 const response = await axios.post('/api/load-model', {
@@ -1915,7 +3083,7 @@
             }
             
             try {
-                showLoading(true);
+                showLoading(true, 'Loading selected dataset...');
                 document.getElementById('load-data-btn').disabled = true;
                 
                 const response = await axios.post('/api/load-data', {
@@ -2184,6 +3352,15 @@
 
         // Start prediction
         async function startPrediction() {
+            const validationErrors = validatePredictionInputs();
+            if (validationErrors.length > 0) {
+                showValidationErrors(validationErrors);
+                showStatus('warning', 'Please fix prediction settings before running');
+                return;
+            }
+
+            showValidationErrors([]);
+
             if (!currentDataFile) {
                 showStatus('error', 'Please load data file first');
                 return;
@@ -2195,7 +3372,7 @@
             }
             
             try {
-                showLoading(true);
+                showLoading(true, 'Generating prediction, this may take up to a minute...');
                 document.getElementById('predict-btn').disabled = true;
                 
                 const lookback = parseInt(document.getElementById('lookback').value);
@@ -2257,6 +3434,10 @@
             // Display chart
             const chartData = JSON.parse(result.chart);
             Plotly.newPlot('chart', chartData.data, chartData.layout);
+            applyIndicatorPreset(_activePreset || 'all');
+            _lastPredictionData = result;
+            renderPredictionStory(result);
+            loadPredictionHistory();
             
             // Binance Trading Section
             document.getElementById('trading-section').style.display = 'block';
@@ -2415,7 +3596,7 @@
             }
             
             try {
-                showLoading(true);
+                showLoading(true, 'Fetching market data from Yahoo Finance...');
                 document.getElementById('fetch-data-btn').disabled = true;
                 
                 const response = await axios.post('/api/fetch-data', {
@@ -2493,12 +3674,87 @@
             }, 5000);
         }
 
+        function showValidationErrors(errors) {
+            const validationDiv = document.getElementById('prediction-validation');
+            if (!validationDiv) return;
+
+            if (!errors || errors.length === 0) {
+                validationDiv.classList.remove('show');
+                validationDiv.innerHTML = '';
+                return;
+            }
+
+            validationDiv.innerHTML = errors.map(err => `<div>• ${err}</div>`).join('');
+            validationDiv.classList.add('show');
+        }
+
+        function validatePredictionInputs() {
+            const errors = [];
+            const temperature = parseFloat(document.getElementById('temperature').value);
+            const topP = parseFloat(document.getElementById('top-p').value);
+            const sampleCount = parseInt(document.getElementById('sample-count').value, 10);
+
+            if (Number.isNaN(temperature) || temperature < 0.1 || temperature > 2.0) {
+                errors.push('Temperature must be between 0.1 and 2.0.');
+            }
+            if (Number.isNaN(topP) || topP < 0.1 || topP > 1.0) {
+                errors.push('Top_p must be between 0.1 and 1.0.');
+            }
+            if (Number.isNaN(sampleCount) || sampleCount < 1 || sampleCount > 5) {
+                errors.push('Sample count must be an integer between 1 and 5.');
+            }
+            if (!sliderData) {
+                errors.push('Load a data file before running prediction.');
+            }
+
+            return errors;
+        }
+
         // Show/hide loading status
-        function showLoading(show) {
+        function showLoading(show, message) {
             const loadingDiv = document.getElementById('loading');
+            const loadingMessage = document.getElementById('loading-message');
+            const progressFill = document.getElementById('loading-progress-fill');
+            const stageText = document.getElementById('loading-stage-text');
+
+            const resetStages = () => {
+                if (_loadingStageTimer) {
+                    clearInterval(_loadingStageTimer);
+                    _loadingStageTimer = null;
+                }
+            };
+
             if (show) {
+                resetStages();
+                if (loadingMessage) {
+                    loadingMessage.textContent = message || 'Processing, please wait...';
+                }
+                const stages = /prediction/i.test(message || '')
+                    ? ['Validating inputs', 'Preparing market window', 'Running model inference', 'Rendering analytics']
+                    : /model/i.test(message || '')
+                        ? ['Checking model config', 'Loading tokenizer', 'Loading model weights', 'Finalizing runtime']
+                        : /data/i.test(message || '')
+                            ? ['Resolving source', 'Reading dataset', 'Validating schema', 'Ready']
+                            : ['Working', 'Processing', 'Finalizing'];
+                let idx = 0;
+                let pct = 10;
+                if (progressFill) progressFill.style.width = `${pct}%`;
+                if (stageText) stageText.textContent = stages[0];
+                _loadingStageTimer = setInterval(() => {
+                    idx = Math.min(idx + 1, stages.length - 1);
+                    pct = Math.min(pct + Math.ceil(80 / stages.length), 92);
+                    if (progressFill) progressFill.style.width = `${pct}%`;
+                    if (stageText) stageText.textContent = stages[idx];
+                }, 900);
                 loadingDiv.classList.add('show');
             } else {
+                if (progressFill) progressFill.style.width = '100%';
+                if (stageText) stageText.textContent = 'Completed';
+                setTimeout(() => {
+                    if (progressFill) progressFill.style.width = '0%';
+                    if (stageText) stageText.textContent = 'Preparing...';
+                }, 350);
+                resetStages();
                 loadingDiv.classList.remove('show');
             }
         }
@@ -2564,7 +3820,9 @@
                 alert('Please enter a valid amount');
                 return;
             }
-            if (!confirm(`Are you sure you want to ${action} ${amount} on Binance?`)) return;
+
+            const confirmed = await openTradeConfirmation(action, amount);
+            if (!confirmed) return;
             
             const payload = { action: action, symbol: 'BTCUSDT' };
             if (action === 'BUY') {
@@ -2580,6 +3838,48 @@
             } catch (e) {
                 alert('Trade Failed: ' + (e.response?.data?.error || e.message));
             }
+        }
+
+        function openTradeConfirmation(action, amount) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('trade-confirm-modal');
+                const actionEl = document.getElementById('trade-confirm-action');
+                const amountEl = document.getElementById('trade-confirm-amount');
+                const riskEl = document.getElementById('trade-confirm-risk');
+                const confirmBtn = document.getElementById('trade-confirm-btn');
+                const cancelBtn = document.getElementById('trade-cancel-btn');
+
+                const riskRatioText = document.getElementById('rk-rr')?.textContent || '--';
+                const actionLabel = action === 'BUY' ? 'BUY BTCUSDT (Market)' : 'SELL BTCUSDT (Market)';
+                const amountLabel = action === 'BUY'
+                    ? `${amount.toFixed(2)} USDT spend`
+                    : `${amount.toFixed(6)} BTC quantity`;
+
+                actionEl.textContent = actionLabel;
+                amountEl.textContent = amountLabel;
+                riskEl.textContent = riskRatioText === '--' ? 'Not set' : `R:R ${riskRatioText}`;
+                modal.style.display = 'flex';
+
+                const cleanup = (decision) => {
+                    modal.style.display = 'none';
+                    confirmBtn.removeEventListener('click', onConfirm);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    modal.removeEventListener('click', onBackdrop);
+                    resolve(decision);
+                };
+
+                const onConfirm = () => cleanup(true);
+                const onCancel = () => cleanup(false);
+                const onBackdrop = (event) => {
+                    if (event.target === modal) {
+                        cleanup(false);
+                    }
+                };
+
+                confirmBtn.addEventListener('click', onConfirm);
+                cancelBtn.addEventListener('click', onCancel);
+                modal.addEventListener('click', onBackdrop);
+            });
         }
 
     </script>
@@ -2644,6 +3944,31 @@
                 <tr><td style="padding:8px 0;color:var(--neon-blue);font-weight:700;">?</td><td style="padding:8px 0;">Toggle this help</td></tr>
             </table>
             <button class="btn btn-primary" onclick="document.getElementById('shortcuts-modal').style.display='none'" style="margin-top:20px;">Close</button>
+        </div>
+    </div>
+
+    <div id="trade-confirm-modal" class="trade-confirm-modal">
+        <div class="trade-confirm-card">
+            <h3 style="margin: 0 0 6px 0;">⚠️ Confirm Live Trade</h3>
+            <p style="margin: 0 0 14px 0; color: var(--text-secondary); font-size: 0.85rem;">
+                Please verify the order details before sending to Binance.
+            </p>
+            <div class="trade-confirm-row">
+                <span class="trade-confirm-label">Order</span>
+                <span id="trade-confirm-action" class="trade-confirm-value">--</span>
+            </div>
+            <div class="trade-confirm-row">
+                <span class="trade-confirm-label">Amount</span>
+                <span id="trade-confirm-amount" class="trade-confirm-value">--</span>
+            </div>
+            <div class="trade-confirm-row">
+                <span class="trade-confirm-label">Risk Snapshot</span>
+                <span id="trade-confirm-risk" class="trade-confirm-value">--</span>
+            </div>
+            <div class="trade-confirm-actions">
+                <button id="trade-cancel-btn" class="btn">Cancel</button>
+                <button id="trade-confirm-btn" class="btn btn-warning">Execute Trade</button>
+            </div>
         </div>
     </div>
 

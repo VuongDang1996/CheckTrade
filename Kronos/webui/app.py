@@ -1,4 +1,5 @@
 import os
+import re
 import pandas as pd
 import numpy as np
 import yfinance as yf
@@ -27,6 +28,9 @@ except ImportError:
 
 app = Flask(__name__)
 CORS(app)
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(BASE_DIR, 'data')
 
 # Global variables to store models
 tokenizer = None
@@ -63,13 +67,12 @@ AVAILABLE_MODELS = {
 
 def load_data_files():
     """Scan data directory and return available data files"""
-    data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
     data_files = []
     
-    if os.path.exists(data_dir):
-        for file in os.listdir(data_dir):
+    if os.path.exists(DATA_DIR):
+        for file in os.listdir(DATA_DIR):
             if file.endswith(('.csv', '.feather')):
-                file_path = os.path.join(data_dir, file)
+                file_path = os.path.join(DATA_DIR, file)
                 file_size = os.path.getsize(file_path)
                 data_files.append({
                     'name': file,
@@ -79,13 +82,39 @@ def load_data_files():
     
     return data_files
 
+
+def resolve_data_file_path(file_path):
+    """Validate and resolve requested file path within the project data directory."""
+    if not isinstance(file_path, str) or not file_path.strip():
+        return None, 'File path cannot be empty'
+
+    raw_path = file_path.strip()
+    candidate = raw_path if os.path.isabs(raw_path) else os.path.join(DATA_DIR, raw_path)
+    abs_path = os.path.abspath(candidate)
+    data_root = os.path.abspath(DATA_DIR)
+
+    if os.path.commonpath([abs_path, data_root]) != data_root:
+        return None, 'Invalid file path: outside data directory'
+
+    if not abs_path.endswith(('.csv', '.feather')):
+        return None, 'Unsupported file format'
+
+    if not os.path.exists(abs_path):
+        return None, 'File does not exist'
+
+    return abs_path, None
+
 def load_data_file(file_path):
     """Load data file"""
     try:
-        if file_path.endswith('.csv'):
-            df = pd.read_csv(file_path)
-        elif file_path.endswith('.feather'):
-            df = pd.read_feather(file_path)
+        safe_path, path_error = resolve_data_file_path(file_path)
+        if path_error:
+            return None, path_error
+
+        if safe_path.endswith('.csv'):
+            df = pd.read_csv(safe_path)
+        elif safe_path.endswith('.feather'):
+            df = pd.read_feather(safe_path)
         else:
             return None, "Unsupported file format"
         
@@ -209,6 +238,56 @@ def save_prediction_results(file_path, prediction_type, prediction_results, actu
     except Exception as e:
         print(f"Failed to save prediction results: {e}")
         return None
+
+
+def get_prediction_results_dir():
+    """Return the prediction results directory path."""
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prediction_results')
+
+
+def compute_history_metrics(record):
+    """Compute summary metrics from a saved prediction record."""
+    prediction_results = record.get('prediction_results') or []
+    actual_data = record.get('actual_data') or []
+
+    predicted_change_pct = None
+    actual_change_pct = None
+    direction_match = None
+    mae = None
+
+    if len(prediction_results) >= 2:
+        first_pred = float(prediction_results[0].get('close', 0) or 0)
+        last_pred = float(prediction_results[-1].get('close', 0) or 0)
+        if first_pred != 0:
+            predicted_change_pct = ((last_pred - first_pred) / first_pred) * 100
+
+    if len(actual_data) >= 2:
+        first_actual = float(actual_data[0].get('close', 0) or 0)
+        last_actual = float(actual_data[-1].get('close', 0) or 0)
+        if first_actual != 0:
+            actual_change_pct = ((last_actual - first_actual) / first_actual) * 100
+
+    if predicted_change_pct is not None and actual_change_pct is not None:
+        direction_match = (predicted_change_pct >= 0) == (actual_change_pct >= 0)
+
+    min_len = min(len(prediction_results), len(actual_data))
+    if min_len > 0:
+        err_sum = 0.0
+        for i in range(min_len):
+            pred_close = float(prediction_results[i].get('close', 0) or 0)
+            act_close = float(actual_data[i].get('close', 0) or 0)
+            err_sum += abs(pred_close - act_close)
+        mae = err_sum / min_len
+
+    return {
+        'predicted_change_pct': round(predicted_change_pct, 4) if predicted_change_pct is not None else None,
+        'actual_change_pct': round(actual_change_pct, 4) if actual_change_pct is not None else None,
+        'direction_match': direction_match,
+        'mae': round(mae, 6) if mae is not None else None,
+        'has_actual': len(actual_data) > 0,
+        'prediction_count': len(prediction_results),
+        'actual_count': len(actual_data)
+    }
 
 def create_prediction_chart(df, pred_df, lookback, pred_len, actual_df=None, historical_start_idx=0):
     """Create prediction chart with MACD, RSI, and Bollinger Bands"""
@@ -850,18 +929,36 @@ def binance_trade():
         return jsonify({'error': 'Binance API not configured'}), 400
     
     data = request.get_json()
-    action = data.get('action') # 'BUY' or 'SELL'
-    symbol = data.get('symbol', 'BTCUSDT')
+    action = (data.get('action') or '').upper()  # BUY or SELL
+    symbol = (data.get('symbol', 'BTCUSDT') or 'BTCUSDT').upper()
     quantity = data.get('quantity')
     quoteOrderQty = data.get('quoteOrderQty')
     
-    if not action:
-        return jsonify({'error': 'Action is required'}), 400
+    if action not in {'BUY', 'SELL'}:
+        return jsonify({'error': 'Action must be BUY or SELL'}), 400
+
+    if not re.fullmatch(r'[A-Z0-9]{6,20}', symbol):
+        return jsonify({'error': 'Invalid symbol format'}), 400
+
+    try:
+        if quoteOrderQty is not None:
+            quoteOrderQty = float(quoteOrderQty)
+        if quantity is not None:
+            quantity = float(quantity)
+    except (TypeError, ValueError):
+        return jsonify({'error': 'Quantity fields must be numeric'}), 400
+
+    if action == 'BUY':
+        if quoteOrderQty is None or quoteOrderQty <= 0:
+            return jsonify({'error': 'BUY orders require quoteOrderQty > 0'}), 400
+    else:
+        if quantity is None or quantity <= 0:
+            return jsonify({'error': 'SELL orders require quantity > 0'}), 400
         
     try:
-        side = Client.SIDE_BUY if action.upper() == 'BUY' else Client.SIDE_SELL
+        side = Client.SIDE_BUY if action == 'BUY' else Client.SIDE_SELL
         
-        if quoteOrderQty and side == Client.SIDE_BUY:
+        if quoteOrderQty is not None and side == Client.SIDE_BUY:
             # Buy using specific amount of USDT
             order = client.create_order(
                 symbol=symbol,
@@ -869,7 +966,7 @@ def binance_trade():
                 type=Client.ORDER_TYPE_MARKET,
                 quoteOrderQty=quoteOrderQty
             )
-        elif quantity:
+        elif quantity is not None:
             # Buy/Sell specific amount of BTC
             order = client.create_order(
                 symbol=symbol,
@@ -1021,6 +1118,216 @@ def get_patterns():
                 patterns.append({'pattern': 'Bearish Engulfing', 'timestamp': ts, 'price': c, 'bullish': False, 'description': 'Strong bearish reversal'})
 
         return jsonify({'success': True, 'patterns': patterns[-10:], 'total': len(patterns)})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+
+@app.route('/api/prediction-history', methods=['GET'])
+def get_prediction_history():
+    """List recent prediction records with computed analysis summary."""
+    try:
+        all_records = (request.args.get('all') or '').strip().lower() == 'true'
+        limit = int(request.args.get('limit', 20))
+        limit = max(1, min(100, limit))
+        page = int(request.args.get('page', 1))
+        page_size = int(request.args.get('page_size', limit))
+        page = max(1, page)
+        page_size = max(1, min(100, page_size))
+        symbol_query = (request.args.get('symbol') or '').strip().lower()
+        has_actual_filter = (request.args.get('has_actual') or 'all').strip().lower()
+        match_filter = (request.args.get('match') or 'all').strip().lower()
+        sort_by = (request.args.get('sort') or 'latest').strip().lower()
+
+        results_dir = get_prediction_results_dir()
+        if not os.path.exists(results_dir):
+            return jsonify({'success': True, 'items': [], 'summary': {'total': 0}})
+
+        files = [
+            f for f in os.listdir(results_dir)
+            if f.endswith('.json') and f.startswith('prediction_')
+        ]
+        files.sort(reverse=True)
+
+        items = []
+        selected_files = files if all_records else files[:limit]
+        for filename in selected_files:
+            filepath = os.path.join(results_dir, filename)
+            try:
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    record = json.load(f)
+
+                metrics = compute_history_metrics(record)
+                prediction_params = record.get('prediction_params') or {}
+                file_path = record.get('file_path') or ''
+                symbol = os.path.basename(file_path) if file_path else 'unknown'
+                pred_change = metrics.get('predicted_change_pct')
+                if pred_change is None:
+                    direction = 'unknown'
+                elif pred_change >= 0:
+                    direction = 'up'
+                else:
+                    direction = 'down'
+
+                items.append({
+                    'filename': filename,
+                    'timestamp': record.get('timestamp'),
+                    'file_path': file_path,
+                    'symbol': symbol,
+                    'direction': direction,
+                    'prediction_type': record.get('prediction_type'),
+                    'lookback': prediction_params.get('lookback'),
+                    'pred_len': prediction_params.get('pred_len'),
+                    'metrics': metrics
+                })
+            except Exception as file_error:
+                print(f"Skipping invalid prediction record {filename}: {file_error}")
+
+        # Filters
+        if symbol_query:
+            items = [i for i in items if symbol_query in (i.get('symbol') or '').lower()]
+
+        if has_actual_filter in {'true', 'false'}:
+            want_actual = has_actual_filter == 'true'
+            items = [i for i in items if bool(i['metrics'].get('has_actual')) == want_actual]
+
+        if match_filter in {'true', 'false'}:
+            want_match = match_filter == 'true'
+            items = [
+                i for i in items
+                if i['metrics'].get('direction_match') is not None and i['metrics'].get('direction_match') == want_match
+            ]
+
+        # Sorting
+        if sort_by == 'oldest':
+            items.sort(key=lambda i: i.get('timestamp') or '')
+        elif sort_by == 'mae_asc':
+            items.sort(key=lambda i: (i['metrics'].get('mae') is None, i['metrics'].get('mae') or 0))
+        elif sort_by == 'mae_desc':
+            items.sort(key=lambda i: (i['metrics'].get('mae') is None, i['metrics'].get('mae') or 0), reverse=True)
+        elif sort_by == 'pred_abs_desc':
+            items.sort(key=lambda i: abs(i['metrics'].get('predicted_change_pct') or 0), reverse=True)
+        elif sort_by == 'actual_abs_desc':
+            items.sort(key=lambda i: abs(i['metrics'].get('actual_change_pct') or 0), reverse=True)
+        else:
+            items.sort(key=lambda i: i.get('timestamp') or '', reverse=True)
+
+        filtered_total = len(items)
+        if not all_records:
+            start_idx = (page - 1) * page_size
+            end_idx = start_idx + page_size
+            items = items[start_idx:end_idx]
+
+        # Maintain backward compatibility when only `limit` is provided
+        if not all_records and 'page' not in request.args and 'page_size' not in request.args:
+            items = items[:limit]
+            filtered_total = min(filtered_total, limit)
+
+        total = len(items)
+        with_actual = [i for i in items if i['metrics'].get('has_actual')]
+        matched = [i for i in with_actual if i['metrics'].get('direction_match') is True]
+        avg_pred_change = [i['metrics']['predicted_change_pct'] for i in items if i['metrics'].get('predicted_change_pct') is not None]
+        avg_actual_change = [i['metrics']['actual_change_pct'] for i in with_actual if i['metrics'].get('actual_change_pct') is not None]
+        avg_mae = [i['metrics']['mae'] for i in with_actual if i['metrics'].get('mae') is not None]
+
+        best_run = None
+        worst_run = None
+        scored_items = [
+            i for i in with_actual
+            if i['metrics'].get('mae') is not None and i['metrics'].get('predicted_change_pct') is not None
+        ]
+        if scored_items:
+            scored_items.sort(key=lambda i: (i['metrics'].get('mae') or 0, not bool(i['metrics'].get('direction_match'))))
+            best_run = {
+                'filename': scored_items[0]['filename'],
+                'symbol': scored_items[0].get('symbol'),
+                'mae': scored_items[0]['metrics'].get('mae'),
+                'direction_match': scored_items[0]['metrics'].get('direction_match')
+            }
+            worst_run = {
+                'filename': scored_items[-1]['filename'],
+                'symbol': scored_items[-1].get('symbol'),
+                'mae': scored_items[-1]['metrics'].get('mae'),
+                'direction_match': scored_items[-1]['metrics'].get('direction_match')
+            }
+
+        summary = {
+            'total': total,
+            'with_actual': len(with_actual),
+            'direction_accuracy_pct': round((len(matched) / len(with_actual)) * 100, 2) if with_actual else None,
+            'avg_predicted_change_pct': round(sum(avg_pred_change) / len(avg_pred_change), 4) if avg_pred_change else None,
+            'avg_actual_change_pct': round(sum(avg_actual_change) / len(avg_actual_change), 4) if avg_actual_change else None,
+            'avg_mae': round(sum(avg_mae) / len(avg_mae), 6) if avg_mae else None,
+            'best_run': best_run,
+            'worst_run': worst_run
+        }
+
+        return jsonify({
+            'success': True,
+            'items': items,
+            'summary': summary,
+            'pagination': {
+                'page': 1 if all_records else page,
+                'page_size': filtered_total if all_records else page_size,
+                'filtered_total': filtered_total,
+                'total_pages': 1 if all_records else max(1, (filtered_total + page_size - 1) // page_size),
+                'has_prev': False if all_records else page > 1,
+                'has_next': False if all_records else page * page_size < filtered_total
+            }
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+
+@app.route('/api/prediction-history/<filename>', methods=['GET'])
+def get_prediction_history_detail(filename):
+    """Get a single prediction record and detailed metrics."""
+    try:
+        if '/' in filename or '\\' in filename or not filename.endswith('.json'):
+            return jsonify({'success': False, 'error': 'Invalid filename'}), 400
+
+        results_dir = get_prediction_results_dir()
+        filepath = os.path.join(results_dir, filename)
+        if not os.path.exists(filepath):
+            return jsonify({'success': False, 'error': 'Record not found'}), 404
+
+        with open(filepath, 'r', encoding='utf-8') as f:
+            record = json.load(f)
+
+        metrics = compute_history_metrics(record)
+        continuity = (record.get('analysis') or {}).get('continuity') or {}
+
+        return jsonify({
+            'success': True,
+            'filename': filename,
+            'record': {
+                'timestamp': record.get('timestamp'),
+                'file_path': record.get('file_path'),
+                'prediction_type': record.get('prediction_type'),
+                'prediction_params': record.get('prediction_params') or {},
+                'counts': {
+                    'prediction_results': len(record.get('prediction_results') or []),
+                    'actual_data': len(record.get('actual_data') or [])
+                }
+            },
+            'series': {
+                'prediction': [
+                    {
+                        'timestamp': p.get('timestamp'),
+                        'close': p.get('close')
+                    }
+                    for p in (record.get('prediction_results') or [])
+                ],
+                'actual': [
+                    {
+                        'timestamp': a.get('timestamp'),
+                        'close': a.get('close')
+                    }
+                    for a in (record.get('actual_data') or [])
+                ]
+            },
+            'metrics': metrics,
+            'continuity': continuity
+        })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 

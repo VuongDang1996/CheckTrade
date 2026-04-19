@@ -81,6 +81,35 @@ We release a family of pre-trained models with varying capacities to suit differ
 | Kronos-base  | [Kronos-Tokenizer-base](https://huggingface.co/NeoQuasar/Kronos-Tokenizer-base) | 512            | 102.3M | ✅ [NeoQuasar/Kronos-base](https://huggingface.co/NeoQuasar/Kronos-base)   |
 | Kronos-large | [Kronos-Tokenizer-base](https://huggingface.co/NeoQuasar/Kronos-Tokenizer-base) | 512            | 499.2M | ❌                                                                         |
 
+## 🗂️ Project Structure (Local Workspace)
+
+The workspace is organized to keep core model code separate from utility scripts and installers.
+
+- [model](model): Kronos model, modules, and package entry.
+- [webui](webui): Flask web app, templates, and prediction result storage.
+- [examples](examples): runnable prediction and backtest examples.
+- [finetune](finetune): finetuning pipeline and training utilities.
+- [finetune_csv](finetune_csv): CSV-based finetuning flow and configs.
+- [tests](tests): regression and runtime tests.
+- [data](data): market datasets used for training/inference.
+- [figures](figures): static images and generated chart outputs.
+- [scripts/data_tools](scripts/data_tools): utility scripts for data helpers.
+- [scripts/webui_refactor](scripts/webui_refactor): web UI refactor and migration helper scripts.
+- [tools/installers](tools/installers): local installer binaries.
+
+Useful command examples with the updated layout:
+
+```shell
+# Run tests
+pytest tests
+
+# Run data utility scripts
+python scripts/data_tools/fetch_bitcoin.py
+
+# Run web UI refactor helper scripts
+python scripts/webui_refactor/refactor_app.py
+```
+
 
 ## 🚀 Getting Started
 

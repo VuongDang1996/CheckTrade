@@ -20,6 +20,8 @@ cd webui
 python run.py
 ```
 
+On Windows, if this uses Python 3.14+, the launcher will automatically switch to Python 3.11 when available.
+
 ### Method 2: Start with Shell script
 ```bash
 cd webui
@@ -99,6 +101,42 @@ The system automatically provides comparison analysis between prediction results
 - Price difference statistics
 - Error analysis
 - Prediction quality assessment
+
+## 🧠 Prediction History and Compare Workflows
+
+- **History filters**: filter by symbol, direction match, and sort by MAE or move size.
+- **Pagination**: browse history pages with Prev/Next controls.
+- **Run comparison**: choose Run A/Run B or use "Best vs Worst".
+- **Comparator metrics**:
+	- Delta MAE (A-B): lower values favor A, higher values favor B.
+	- Direction consistency: checks if both runs agree on match/mismatch outcomes.
+	- Predicted-vs-Actual spread: lower spread indicates tighter fit.
+- **Decision summary**: compare panel shows a winner summary based on MAE, direction match, and spread votes.
+
+## 🛡️ Trust and Interpretation Notes
+
+- Prediction outputs are probabilistic and can fail during regime shifts.
+- Use MAE, spread, and direction metrics as decision support, not certainty.
+- History panel includes freshness and source badges to show recency and data origin.
+
+## ♿ Accessibility Notes
+
+- Compare controls and pagination include ARIA labels.
+- Keyboard focus is visible for history/compare controls.
+- Live status announcements are emitted when history refreshes or compare state changes.
+
+## 📤 Export Behavior
+
+- **Export CSV** adapts to current context:
+	- Compare visible: exports comparison summary metrics.
+	- History loaded: exports all filtered history rows (not only current page).
+	- Otherwise: exports latest prediction chart series.
+- **Export JSON** adapts to current context:
+	- Compare visible: exports compare summary payload.
+	- History loaded: exports all filtered history records and active filters.
+	- Otherwise: exports latest prediction payload.
+- **Save Chart** exports compare chart PNG when compare is visible; otherwise exports main prediction chart PNG.
+- **Copy Report** exports compare summary when compare context exists; otherwise exports market snapshot report.
 
 ## 🛠️ Technical Architecture
 

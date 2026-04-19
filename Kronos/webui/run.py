@@ -9,6 +9,32 @@ import subprocess
 import webbrowser
 import time
 
+
+def ensure_supported_python():
+    """Relaunch with Python 3.11 when running on unsupported newer versions."""
+    if sys.version_info < (3, 14):
+        return False
+
+    # Avoid relaunch loops if 3.11 is unavailable.
+    if os.environ.get('KRONOS_PY_RELAUNCHED') == '1':
+        return False
+
+    try:
+        print("⚠️  Python 3.14+ detected; switching to Python 3.11 for dependency compatibility...")
+        env = os.environ.copy()
+        env['KRONOS_PY_RELAUNCHED'] = '1'
+        script_path = os.path.abspath(__file__)
+        rc = subprocess.call(["py", "-3.11", script_path], env=env)
+        if rc != 0:
+            print("❌ Python 3.11 relaunch failed. Please run: py -3.11 run.py")
+        return True
+    except FileNotFoundError:
+        print("❌ Python launcher not found. Please install Python 3.11 and run: py -3.11 run.py")
+        return False
+    except Exception as e:
+        print(f"❌ Failed to switch to Python 3.11: {e}")
+        return False
+
 def check_dependencies():
     """Check if dependencies are installed"""
     try:
@@ -39,6 +65,9 @@ def main():
     """Main function"""
     print("🚀 Starting Kronos Web UI...")
     print("=" * 50)
+
+    if ensure_supported_python():
+        return
     
     # Check dependencies
     if not check_dependencies():
